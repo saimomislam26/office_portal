@@ -255,7 +255,7 @@ const Punch = ({ project }) => {
 
     const fetchProjectSuggestions = async (inputValue) => {
         try {
-            const response = await fetch(`http://localhost:5001/api/v1/subproject/searchProject/user/${userId}`);
+            const response = await fetch(`${process.env.REACT_APP_URL}/subproject/searchProject/user/${userId}`);
             if (!response.ok) {
                 throw new Error('Failed to fetch project suggestions');
             }
