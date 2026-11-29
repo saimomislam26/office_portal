@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -54,11 +54,9 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
     const [isLoading, setLoading] = useState(true)
     const [showBackButton, setShowBackButton] = useState(false);
 
-    const fetchData = async (date) => {
+    const fetchData = useCallback(async (date) => {
         try {
             setLoading(true)
-
-            // console.log("Entered");
             const res = await fetch(`${process.env.REACT_APP_URL}/contribution/getplanner`, {
                 method: "POST",
                 headers: {
@@ -101,9 +99,10 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
             console.error('Error fetching data:', error);
 
         }
-    };
+    },[jwt,userId])
 
     const formatResponse = (response) => {
+        // console.log("Enter format response");
         let arr = []
         response.reduce((acc, curr) => {
             const projectKey = `${curr.projectCode}`;
@@ -126,7 +125,7 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
         }, {})
         return arr
     }
-    console.log(Object.keys(projectData).length);
+
     useEffect(() => {
         fetchData(currentDate);
     }, []);
@@ -285,19 +284,19 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                     </TableHead>
                                                     <TableBody>
                                                         {
-                                                        Object.keys(projectData).length >0?
-                                                            Object.keys(projectData).map((projectKey, index) => {
-                                                                const contributionsPerMonth = {};
+                                                            Object.keys(projectData).length > 0 ?
+                                                                Object.keys(projectData).map((projectKey, index) => {
+                                                                    const contributionsPerMonth = {};
 
-                                                                projectData[projectKey].forEach(project => {
-                                                                    const { totalContribution, month } = project;
-                                                                    if (!selectedYearMonth || month === selectedYearMonth) {
-                                                                        if (!contributionsPerMonth[month]) {
-                                                                            contributionsPerMonth[month] = 0;
+                                                                    projectData[projectKey].forEach(project => {
+                                                                        const { totalContribution, month } = project;
+                                                                        if (!selectedYearMonth || month === selectedYearMonth) {
+                                                                            if (!contributionsPerMonth[month]) {
+                                                                                contributionsPerMonth[month] = 0;
+                                                                            }
+                                                                            contributionsPerMonth[month] += totalContribution;
                                                                         }
-                                                                        contributionsPerMonth[month] += totalContribution;
-                                                                    }
-                                                                });
+                                                                    });
 
                                                                 return Object.keys(contributionsPerMonth).map((month, idx) => (
                                                                     <TableRow key={`${projectKey}-${idx}`} style={{ backgroundColor: index % 2 === 0 ? '#eef0fb' : 'white' }}>
@@ -402,7 +401,8 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                                                         ));
                                                                                     })
                                                                                 ) : (
-                                                                                    console.log("Entered no data")
+                                                                                    ""
+                                                                                    // console.log("Entered no data")
                                                                                     // <TableRow>
                                                                                     //     <TableCell colSpan={3} style={{ textAlign: 'center', color: red }}>No data to preview</TableCell>
                                                                                     // </TableRow>
@@ -418,7 +418,7 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
 
                                                 </Grid>
                                                 <Grid xs={12} sm={12} md={12}>
-                                                    {renderMonthWiseDetails()}
+                                                    {renderMonthWiseDetails}
                                                 </Grid>
                                             </>
                                         )
