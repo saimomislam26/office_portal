@@ -15,7 +15,7 @@ require("./routes")(app);
 app.use("/images", express.static(path.join(path.resolve(process.env.FILESTORAGE), "images")))
 app.use("/videos", express.static(path.join(path.resolve(process.env.FILESTORAGE), "videos")))
 
-    //not found url
+//not found url
 app.use(notFoundUrl);
 
     //default error handeling by express

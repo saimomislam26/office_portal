@@ -16,7 +16,7 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import ShareIcon from '@mui/icons-material/Share';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import { Box, Divider, Stack, Paper, AvatarGroup, Tooltip, DialogActions, Button, DialogTitle, Dialog, Menu, MenuItem } from '@mui/material';
+import { Box, Divider, Stack, Paper, AvatarGroup, Tooltip, DialogActions, Button, DialogTitle, Dialog, Menu, MenuItem, LinearProgress } from '@mui/material';
 import { deleteProjectApi, getAllProject } from '../../api/projectApi';
 import { useNavigate } from 'react-router-dom';
 import { profileImg } from '../functions/commonFunc';
@@ -189,139 +189,95 @@ const SingleProject = ({ project, deleteHandler }) => {
   //   });
   //   }
   // } 
+  // presentation-only: schedule progress derived from start/end dates
+  const startT = new Date(project.projectStartTime).getTime();
+  const endT = new Date(project.projectEndTime).getTime();
+  const pct = endT > startT ? Math.max(0, Math.min(100, Math.round(((Date.now() - startT) / (endT - startT)) * 100))) : 0;
+  const daysLeft = Math.ceil((endT - Date.now()) / 86400000);
+  const state = Date.now() < startT ? { label: 'Upcoming', c: '#4338ca', bg: '#e0e7ff' }
+    : daysLeft < 0 ? { label: 'Overdue', c: '#be123c', bg: '#ffe4e6' }
+    : { label: 'Active', c: '#15803d', bg: '#dcfce7' };
+  const people = (list, label) => (
+    <Box>
+      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: .6 }}>{label}</Typography>
+      <AvatarGroup max={5} sx={{ justifyContent: 'flex-start', mt: .5, '& .MuiAvatar-root': { width: 30, height: 30, fontSize: 13 } }}>
+        {(list || []).map((m, i) => (
+          <Tooltip key={m._id || i} title={m.firstName}>
+            <Avatar imgProps={{ crossOrigin: "false" }} alt={m?.firstName} src={profileImg(m?.imagePath)} />
+          </Tooltip>
+        ))}
+      </AvatarGroup>
+    </Box>
+  );
   return (
-    // <Box sx={{marginLeft:{sm:'30px',md:"280px"}}}>
-    <div className='p-2'>
-      <Card elevation={'4'} sx={{ width: '100%', padding: "1rem" }}>
-        <StyledCardHeader
-          sx={{ cursor: "pointer" }}
-          // onClick={()=> {
-          //   navigate(`${project._id}`)
-          // }}
-
-          action={
-            userRole() === "Admin" && (
-
-              <IconButton aria-label="settings" onClick={handleClick}>
-                <MoreVertIcon />
-              </IconButton>
-            )
-          }
-          title={<p onClick={() => {
-            navigate(`${project.projectCode}`)
-
-          }}> {project.projectName} </p>}
-
-
-        />
-        {menu}
-
-        <Divider />
-
-        <CardContent>
-          <Typography variant="body2" color="text.secondary">
-            {/* Owner: {project?.projectOwner} */}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {project?.projectDescription.slice(0, 30)} {project?.projectDescription?.length > 30 ? "..." : ""}
-          </Typography>
-        </CardContent>
-        <Stack spacing={{ xs: 1, sm: 2 }} direction="row" justifyContent={"space-between"} useFlexGap flexWrap="wrap">
-          <div className='p-2'>
-            <Typography color={""}>Started</Typography>
-            <Typography color={"GrayText"}>{new Date(project.projectStartTime).toDateString()}</Typography>
-          </div>
-          <div className='p-2'>
-            <Typography>Dead Line</Typography>
-            <Typography color={"GrayText"}>{new Date(project.projectEndTime).toDateString()}</Typography>
-          </div>
-        </Stack>
-        <div className='p-2'>
-          <Typography>Supervisor</Typography>
-          <Stack direction="row" spacing={2}>
-            {project?.projectSuperVisorDetails.map((m) => {
-              return (
-                <Tooltip title={m.firstName}>
-                  <Avatar imgProps={{ crossOrigin: "false" }} alt={m?.firstName} src={profileImg(m?.imagePath)} />
-                </Tooltip>
-              )
-            })}
+    <>
+      <Card elevation={0} sx={{
+        height: '100%', display: 'flex', flexDirection: 'column', border: '1px solid #e8ebf3', borderRadius: 4, overflow: 'hidden',
+        '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 14px 32px rgba(79,70,229,.16)' },
+      }}>
+        <Box sx={{ height: 6, background: 'linear-gradient(90deg,#4f46e5,#7c3aed,#06b6d4)' }} />
+        <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+            <Box sx={{ minWidth: 0, cursor: 'pointer' }} onClick={() => { navigate(`${project.projectCode}`) }}>
+              <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: 1 }}>{project.projectCode}</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.25, wordBreak: 'break-word', '&:hover': { color: 'primary.main' } }}>{project.projectName}</Typography>
+            </Box>
+            <Stack direction="row" alignItems="center" spacing={.5}>
+              <Box sx={{ px: 1.2, py: .3, borderRadius: 5, fontSize: 12, fontWeight: 700, color: state.c, bgcolor: state.bg }}>{state.label}</Box>
+              {userRole() === "Admin" && (
+                <IconButton aria-label="settings" size="small" onClick={handleClick}><MoreVertIcon /></IconButton>
+              )}
+            </Stack>
           </Stack>
-        </div>
-        <div className='p-2'>
-          <Typography>Leader</Typography>
-          <Stack direction="row" spacing={2}>
-            {project?.projectLeadDetails.map((m) => {
-              return (
-                <Tooltip title={m.firstName}>
-                  <Avatar imgProps={{ crossOrigin: "false" }} alt={m?.firstName} src={profileImg(m?.imagePath)} />
-                </Tooltip>
-              )
-            })}
-          </Stack>
+          {menu}
 
-        </div>
-        <div className='p-2'>
-          <Typography>Members</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ minHeight: 40 }}>
+            {project?.projectDescription.slice(0, 80)}{project?.projectDescription?.length > 80 ? "..." : ""}
+          </Typography>
 
-          <AvatarGroup total={project.projectMembersList.length} sx={{ display: "flex", justifyContent: "left" }}>
-            {project.projectMembersList.map((m) => {
-              return (
-                <Tooltip title={`${m.firstName}`}>
-                  <Avatar imgProps={{ crossOrigin: "false" }} alt="profile-img" src={profileImg(m.imagePath)} />
+          <Box>
+            <Stack direction="row" justifyContent="space-between" sx={{ mb: .5 }}>
+              <Typography variant="caption" color="text.secondary">Timeline</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>{pct}%</Typography>
+            </Stack>
+            <LinearProgress variant="determinate" value={pct} sx={{ height: 8, borderRadius: 5, bgcolor: '#eef0fb', '& .MuiLinearProgress-bar': { borderRadius: 5, background: state.label === 'Overdue' ? '#e11d48' : 'linear-gradient(90deg,#4f46e5,#7c3aed)' } }} />
+            <Stack direction="row" justifyContent="space-between" sx={{ mt: .75 }}>
+              <Typography variant="caption" color="text.secondary">{new Date(project.projectStartTime).toDateString()}</Typography>
+              <Typography variant="caption" color="text.secondary">{new Date(project.projectEndTime).toDateString()}</Typography>
+            </Stack>
+          </Box>
 
-                </Tooltip>
-
-              )
-
-            })}
-
-          </AvatarGroup>
-
-        </div>
-        <Divider />
-
+          <Divider />
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 'auto' }}>
+            {people(project?.projectSuperVisorDetails, 'Supervisor')}
+            {people(project?.projectLeadDetails, 'Lead')}
+            {people(project?.projectMembersList, 'Members')}
+          </Box>
+        </Box>
       </Card>
-
-
 
       <BootstrapDialog
         onClose={handleClickClose}
         aria-labelledby="customized-dialog-title"
         open={modalOpen}
-        PaperProps={{
-          sx: {
-            width: "40%",
-            height: 150,
-            display: "flex",
-            alignItems: "center"
-          }
-        }}
+        PaperProps={{ sx: { width: { xs: '92%', sm: 440 }, p: 2, display: "flex", alignItems: "center" } }}
       >
         <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleClickClose}>
           Are you sure want to Delete {project.projectName} project
         </BootstrapDialogTitle>
-        {/* <Box>
-                    
-                </Box> */}
-        <DialogActions sx={{ display: "flex", justifyContent: "center", marginTop: "10px" }}>
-
-          <Button variant="contained" color='error' sx={{ borderRadius: "50px", width: 150, bottom: 0 }} autoFocus onClick={() => {
+        <DialogActions sx={{ display: "flex", justifyContent: "center", marginTop: "10px", gap: 1 }}>
+          <Button variant="contained" color='error' sx={{ borderRadius: "50px", width: 130 }} autoFocus onClick={() => {
            deleteHandler(project._id, project.projectCode)
             setModalOpen(false);
           }}>
             Yes
           </Button>
-          <Button variant="contained" sx={{ borderRadius: "50px", width: 150, bottom: 0 }} autoFocus onClick={handleClickClose}>
+          <Button variant="contained" sx={{ borderRadius: "50px", width: 130 }} autoFocus onClick={handleClickClose}>
             No
           </Button>
         </DialogActions>
-
       </BootstrapDialog>
-
-    </div>
-
-    //   </Box>
+    </>
   );
 }
 

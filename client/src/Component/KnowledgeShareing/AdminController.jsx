@@ -1,3 +1,10 @@
+import PostAddIcon from '@mui/icons-material/PostAdd';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import OndemandVideoIcon from '@mui/icons-material/OndemandVideo';
+import ArticleIcon from '@mui/icons-material/Article';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { PageShell, PageHeader, Panel } from '../shared/ui';
+import './style.css';
 import { Box, Input, Button, TextField, FormControl, InputLabel, Select, MenuItem, FormControlLabel, Checkbox, OutlinedInput, ListItemText, TextareaAutosize as BaseTextareaAutosize, IconButton, Dialog, DialogTitle, DialogActions, ListItemIcon } from '@mui/material';
 import { styled } from '@mui/system';
 import PropTypes from 'prop-types';
@@ -393,19 +400,29 @@ const AdminController = () => {
     }, [])
 
     return (
-        <Box sx={{ marginLeft: { sm: '60px', md: "280px", xs: "30px" }, marginRight: "30px" }}>
-            <div className='button_section' style={{ display: "flex", justifyContent: "space-around", }}>
-                <Button style={{ fontWeight: "bolder" }} onClick={() => setType("video")} variant={type === "video" ? 'contained' : "outlined"}>Video</Button>
-                <Button style={{ fontWeight: "bolder" }} onClick={() => setType("blog")} variant={type === "blog" ? 'contained' : "outlined"}>Blog</Button>
+        <PageShell maxWidth={1100}>
+            <PageHeader
+                icon={<PostAddIcon />}
+                title="Knowledge Controller"
+                subtitle="Publish a new video or blog for the team"
+                actions={<Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/knowledge_shareing')}>Library</Button>}
+            />
 
-            </div>
-            <Box sx={{
-                // display: "flex", justifyContent: "flex-start",
-            }}>
+            {/* type switch */}
+            <ToggleButtonGroup
+                exclusive
+                color="primary"
+                value={type}
+                onChange={(e, val) => { if (val) setType(val) }}
+                sx={{ mb: 3, bgcolor: '#fff', borderRadius: 3 }}
+            >
+                <ToggleButton value="video" sx={{ px: 4, gap: 1, fontWeight: 700 }}><OndemandVideoIcon fontSize="small" /> Video</ToggleButton>
+                <ToggleButton value="blog" sx={{ px: 4, gap: 1, fontWeight: 700 }}><ArticleIcon fontSize="small" /> Blog</ToggleButton>
+            </ToggleButtonGroup>
 
-
-                <div className='container'>
-                    <form onSubmit={(e) => { e.preventDefault(); blogCreation() }} >
+            <form onSubmit={(e) => { e.preventDefault(); blogCreation() }} >
+                <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}>
+                    <Panel title="Basics">
                         <TextField
                             label="Title"
                             variant="outlined"
@@ -427,16 +444,11 @@ const AdminController = () => {
                                 placeholder="Author"
                                 renderValue={(selected) => selected.map(v => v.split("_")[0]).join(", ")}
                                 MenuProps={MenuProps}
-
-
                             >
                                 {
                                     users && users.map((option, ind) => {
                                         return (
                                             <MenuItem key={option._id} value={option.firstName + "_" + option._id} data-name={option._id} >
-                                                {/* <ListItemIcon>
-                        <Checkbox checked={ u.indexOf(option._id) > -1} />
-                      </ListItemIcon> */}
                                                 <ListItemText primary={option.firstName} />
                                             </MenuItem>
                                         )
@@ -453,15 +465,13 @@ const AdminController = () => {
                                 onChange={handleCourseTypeChange}
                                 label="Course Type"
                             >
-                                {/* <MenuItem value="">Choose Type</MenuItem> */}
                                 <MenuItem value={"general"}>General</MenuItem>
                                 <MenuItem value={"management"}>Management</MenuItem>
                                 <MenuItem value={"course"}>Course</MenuItem>
                             </Select>
                         </FormControl>
-                        <div style={{ display: "flex", }}>
+                        <div style={{ display: "flex", alignItems: 'center', gap: 4 }}>
                             <FormControl fullWidth margin="normal">
-                                <InputLabel id="courseType-label">Category</InputLabel>
                                 <InputLabel id="demo-multiple-checkbox-label">Category</InputLabel>
                                 <Select
                                     labelId="demo-multiple-checkbox-label"
@@ -480,13 +490,13 @@ const AdminController = () => {
                                     ))}
                                 </Select>
                             </FormControl>
-                            <IconButton onClick={() => setModalOpen(true)} >
+                            <IconButton color="primary" title="Add new category" onClick={() => setModalOpen(true)} >
                                 <AddIcon />
                             </IconButton>
                         </div>
+                    </Panel>
 
-                        
-
+                    <Panel title={type === "video" ? "Video & Description" : "Description"}>
                         {
                             type === "video" && (<TextField
                                 type="file"
@@ -496,25 +506,20 @@ const AdminController = () => {
                                 accept="video/*"
                                 onChange={handleFileChange}
                                 required
+                                helperText="Choose the video file to upload"
                             />)
                         }
 
+                        <TextField aria-label="minimum height" value={description} onChange={handleDescriptionChange} fullWidth multiline minRows={type === "video" ? 6 : 12} margin="normal" placeholder="Description" />
 
-
-                        <TextField aria-label="minimum height" value={description} onChange={handleDescriptionChange} fullWidth minRows={3} placeholder="Description" />
-
-                        <br />
-                        <Button disabled={ type === "video"? (title && usersIdName && courseType && type && selectedFile): (title && usersIdName && courseType ) ? false : true} sx={{ marginTop: "10px" }} variant="contained" type="submit" color="primary">
-                            Save
-                        </Button>
-                    </form>
-
-                </div>
-
-
-            </Box>
-
-
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+                            <Button disabled={ type === "video"? (title && usersIdName && courseType && type && selectedFile): (title && usersIdName && courseType ) ? false : true} sx={{ marginTop: "10px", px: 5 }} variant="contained" type="submit" color="primary" size="large">
+                                Save
+                            </Button>
+                        </Box>
+                    </Panel>
+                </Box>
+            </form>
 
             <BootstrapDialog
                 onClose={handleClickClose}
@@ -522,8 +527,8 @@ const AdminController = () => {
                 open={modalOpen}
                 PaperProps={{
                     sx: {
-                        width: "40%",
-                        height: 150,
+                        width: { xs: "100%", sm: 420 },
+                        minHeight: 190,
                         display: "flex",
                         alignItems: "center"
                     }
@@ -553,7 +558,7 @@ const AdminController = () => {
                 </DialogActions>
 
             </BootstrapDialog>
-        </Box>
+        </PageShell>
     )
 }
 

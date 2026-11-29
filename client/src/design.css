@@ -1,0 +1,65 @@
+/* Portal redesign: global polish + responsiveness. Loaded after bootstrap/style.css. */
+:root { --brand: #4f46e5; --brand-2: #7c3aed; --bg: #f4f6fb; --ink: #1e293b; --muted: #64748b; --line: #e8ebf3; }
+
+/* no smooth scrolling: it breaks react-beautiful-dnd (kanban) auto-scroll while dragging */
+body {
+  font-family: 'Inter', 'Mulish', system-ui, sans-serif !important;
+  background: var(--bg) !important;
+  color: var(--ink);
+  overflow-x: hidden !important;   /* was always-on horizontal scrollbar */
+  overflow-y: auto !important;
+  -webkit-font-smoothing: antialiased;
+}
+img, video, canvas, svg { max-width: 100%; }
+
+/* page entrance animation for every route */
+/* opacity only: any transform on an ancestor of the kanban board offsets dragged cards from the cursor */
+.App > :not(.Toastify):not(:first-child) { animation: pageIn .35s ease; }
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* leave room for the fixed app bar */
+.App { min-height: 100vh; padding-bottom: 32px; }
+
+/* cards / bootstrap surfaces */
+.card, .modal-content { border: 0 !important; border-radius: 16px !important; box-shadow: 0 2px 14px rgba(30,41,59,.07); }
+.btn { border-radius: 10px; font-weight: 600; transition: transform .15s ease, box-shadow .2s ease; }
+.btn:hover { transform: translateY(-1px); }
+.form-control, .form-select { border-radius: 10px; }
+.form-control:focus, .form-select:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(79,70,229,.18); }
+
+/* tables scroll inside their own box instead of breaking the page on phones */
+.table-responsive, .MuiTableContainer-root { -webkit-overflow-scrolling: touch; }
+.table { background: #fff; }
+.table thead th { background: #eef0fb; color: var(--ink); border-bottom: 0; white-space: nowrap; }
+
+/* nicer scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #c7cbe0 transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #c7cbe0; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #a5aacb; }
+
+/* focus visibility for keyboard users */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 899px) {
+  /* pages reserve 280px for the sidebar from md up; below that use a fluid gutter */
+  .MuiDialog-paper { width: calc(100% - 24px) !important; max-width: none !important; margin: 12px !important; }
+  .MuiTableCell-root { padding: 10px 12px; font-size: 13px; }
+  .MuiTableContainer-root, .table-responsive { max-width: 100%; }
+}
+@media (max-width: 600px) {
+  .MuiToolbar-root { min-height: 56px !important; padding-left: 8px; padding-right: 8px; }
+  .MuiTypography-h4 { font-size: 1.5rem; }
+  .MuiTypography-h5 { font-size: 1.2rem; }
+  .MuiButton-root { min-height: 40px; }
+  .MuiTabs-root { max-width: 100vw; }
+  .MuiPickersPopper-root, .MuiPopover-paper { max-width: calc(100vw - 16px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* sign-in screen: no page scrolling */
+body.no-scroll, body.no-scroll .App { overflow: hidden !important; }
+body.no-scroll .App { min-height: 0; height: 100vh; padding-bottom: 0; }

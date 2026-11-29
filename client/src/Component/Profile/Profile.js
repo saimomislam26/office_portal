@@ -23,6 +23,7 @@ import { makeStyles } from "@material-ui/core"
 import TextareaAutosize from "@material-ui/core/TextareaAutosize";
 import { styled } from '@mui/system';
 import AddIcon from '@mui/icons-material/Add';
+import PersonIcon from '@mui/icons-material/Person';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import CloseIcon from '@mui/icons-material/Close';
@@ -32,6 +33,8 @@ import Input from '@mui/material/Input';
 import { fileUpload, getCvApi } from "../../api/userApi.js";
 import { profileImg } from "../functions/commonFunc.js";
 import { getAllRoles } from "../../api/roleApi.js";
+import { PageShell, PageHeader } from "../shared/ui";
+import "./profile.css";
 import { createLeaveBoardApi, getUserLeaveBoardApi } from "../../api/leaveRequestApi.js";
 
 
@@ -507,25 +510,19 @@ const Profile = () => {
         <Loading />
     ) : (
         <>
-            <div class="page-wrapper">
+            <PageShell>
+            <div class="pf">
                 <div class="content container-fluid">
-                    <div class="page-header">
-                        <div class="row">
-                            <div class="col-sm-8">
-                                <h3 class="page-title">Profile</h3>
-                            </div>
-                            {(userInfoData?.role?.alias === "Admin" || userInfoData?._id === id) && (
-                                <div class="col-sm-4">
-                                    {/* <Button variant="contained" sx={{ borderRadius: "50px" }} ocn >Change password</Button> */}
-                                    {/* <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Employee</Typography> */}
-                                    {<Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen} >
-                                        Add CV
-                                    </Button>}
-                                </div>
-
-                            )}
-                        </div>
-                    </div>
+                    <PageHeader
+                        icon={<PersonIcon />}
+                        title="Profile"
+                        subtitle={`${userData?.firstName || ""} ${userData?.lastName || ""}`.trim() || undefined}
+                        actions={(userInfoData?.role?.alias === "Admin" || userInfoData?._id === id) ? (
+                            <Button variant="contained" startIcon={<AddIcon />} onClick={handleModalOpen} >
+                                Add CV
+                            </Button>
+                        ) : null}
+                    />
                     {/* Intro */}
                     <div class="card mb-0">
                         <div class="card-body">
@@ -1832,9 +1829,7 @@ const Profile = () => {
                     </div>
                 </div>
             </div>
-
-
-
+            </PageShell>
 
             {/* modal */}
             <BootstrapDialog

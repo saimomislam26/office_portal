@@ -15,6 +15,7 @@ import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
 import { daysCount, totalHolidays } from '../functions/commonFunc';
+import { Panel, EmptyState, StatusChip, useIsMobile } from '../shared/ui';
 import userRole from '../Hook/userHook';
 // table cell styling
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -182,120 +183,118 @@ const LeaveDataTable = (props) => {
             {/* ))} */}
         </Menu>
     )
+    // ---- presentation helpers (logic untouched) ----
+    const isMobile = useIsMobile()
+    const showApprovedBy = !(role === "Admin" || role === "Project Lead")
+    const statusOf = (row) => row?.isDeclined ? 'Declined' : (row?.isFullyApproved && row?.isAllLeaderApproved && row?.isAllSuperVisorApproved) ? "Approved" : "Pending"
+    const toneOf = (st) => st === 'Approved' ? 'success' : st === 'Declined' ? 'error' : 'warning'
+    const fmt = (d) => d ? new Date(d).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : "N/A"
+    const canAct = (row) => !(((row?.approvedByLeader?.filter(v => (v.isApproved === "Approved" && v.tId !== userInfo()._id)).length > 0 || row?.approvedBySuperVisor?.filter(v => (v.isApproved === "Approved" && v.sId !== userInfo()._id)).length > 0) || (row?.userId?.toString() === userInfo()._id?.toString() && role === "Admin") || (row.isFullyApproved || row.isDeclined)))
+    const approvedByText = (row) => [...row.leaderDetails, ...row.supervisorDetails].filter(v => v?._id !== user?._id).map(v => `${v.firstName}: ${v.isApproved} `).join(", ")
+    const typeColor = { casual: '#4f46e5', sick: '#e11d48', special: '#f59e0b' }
+    const actionBtn = (row) => canAct(row) ? (
+        <IconButton aria-label="settings" onClick={(e) => {
+            handleClick(e, row)
+            dispatch({ type: leaveReducerState.VIEW_DATA, payload: row })
+        }}>
+            <MoreVertIcon />
+        </IconButton>
+    ) : null
+    const rowMenu = (
+        <Menu
+            sx={{ mt: '45px' }}
+            id="menu-appbar"
+            anchorEl={anchorEl}
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+            keepMounted
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            open={Boolean(anchorEl)}
+            onClose={handleClose}
+        >
+            <MenuItem onClick={handleEditFun}>
+                <Typography textAlign="center">Edit</Typography>
+            </MenuItem>
+            <MenuItem onClick={(e) => {
+                handleClose()
+                deleteAleave(data.singleLeave._id)
+            }}>
+                <Typography textAlign="center">Delete</Typography>
+            </MenuItem>
+        </Menu>
+    )
     return (
         <>
-            <TableContainer elevation={3} component={Paper} sx={{ marginTop: "30px", maxWidth: '2618px' }}>
-                <Table aria-label="simple table">
-                    <TableHead>
-                        <TableRow>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>Leave type</StyledTableCell>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>From</StyledTableCell>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>To</StyledTableCell>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>No of Days</StyledTableCell>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>Reason</StyledTableCell>
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>Status</StyledTableCell>
-                            {(role === "Admin" || role === "Project Lead") ? null : (
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Approved By</StyledTableCell>
-
-                            )}
-                            <StyledTableCell sx={{ fontWeight: "bold" }}>Actions</StyledTableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {data.leaves.map((row, ind) => {
-                            return (
-
-                                <StyledTableRow
-                                    key={ind}
-                                >
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.leaveType.toUpperCase()}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row?.startDate ? new Date(row?.startDate).toDateString() : "N/A"}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row?.endDate ? new Date(row?.endDate).toDateString() : "N/A"}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.totalDay}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        <Tooltip title={row.leaveReason}>
-                                            <VisibilityIcon />
-                                        </Tooltip>
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row?.isDeclined ? 'Declined' : (row?.isFullyApproved && row?.isAllLeaderApproved && row?.isAllSuperVisorApproved) ? "Approved" : "Pending"}
-                                    </StyledTableCell>
-                                    {(role === "Admin" || role === "Project Lead") ? null : (
-                                        <StyledTableCell component="th" scope="row">
-                                            {/* {row?.} */}
-
-                                            <Tooltip
-
-                                                sx={{ whiteSpace: "pre-line" }}
-                                                title={[...row.leaderDetails, ...row.supervisorDetails].filter(v => v?._id !== user?._id).map(v => `${v.firstName}: ${v.isApproved} `).join(", ")}
-                                            >
-                                                <VisibilityIcon sx={{ cursor: "pointer" }} />
-                                            </Tooltip>
-
+            {data.leaves.length === 0 ? <Panel sx={{ mt: 2 }}><EmptyState title="No leave requests" hint="Requests will appear here." /></Panel> : isMobile ? (
+                <Box sx={{ mt: 2, display: 'grid', gap: 1.5 }}>
+                    {data.leaves.map((row, ind) => {
+                        const st = statusOf(row)
+                        return (
+                            <Paper key={ind} elevation={0} sx={{ p: 2, borderRadius: 3, border: '1px solid #e8ebf3', borderLeft: `5px solid ${typeColor[row.leaveType?.toLowerCase()] || '#64748b'}` }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                                    <Typography sx={{ fontWeight: 800 }}>{row.leaveType.toUpperCase()}</Typography>
+                                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                        <StatusChip tone={toneOf(st)} label={st} />
+                                        {actionBtn(row)}
+                                    </Box>
+                                </Box>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>
+                                    {fmt(row?.startDate)} → {fmt(row?.endDate)} · <b>{row.totalDay}</b> day{parseFloat(row.totalDay) === 1 ? '' : 's'}
+                                </Typography>
+                                {row.leaveReason ? <Typography variant="body2" sx={{ mt: 1 }}>“{row.leaveReason}”</Typography> : null}
+                                {showApprovedBy ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{approvedByText(row)}</Typography> : null}
+                            </Paper>
+                        )
+                    })}
+                </Box>
+            ) : (
+                <TableContainer elevation={0} component={Paper} sx={{ marginTop: "16px", border: '1px solid #e8ebf3' }}>
+                    <Table aria-label="leave table">
+                        <TableHead>
+                            <TableRow sx={{ bgcolor: '#eef0fb' }}>
+                                <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Leave type</StyledTableCell>
+                                <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Period</StyledTableCell>
+                                <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Days</StyledTableCell>
+                                <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Reason</StyledTableCell>
+                                <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Status</StyledTableCell>
+                                {showApprovedBy ? <StyledTableCell sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Approved By</StyledTableCell> : null}
+                                <StyledTableCell align="right" sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Actions</StyledTableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {data.leaves.map((row, ind) => {
+                                const st = statusOf(row)
+                                return (
+                                    <StyledTableRow key={ind}>
+                                        <StyledTableCell>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: typeColor[row.leaveType?.toLowerCase()] || '#64748b' }} />
+                                                <b>{row.leaveType.toUpperCase()}</b>
+                                            </Box>
                                         </StyledTableCell>
-
-                                    )}
-                                    <StyledTableCell component="th" scope="row">
-                                        {((row?.approvedByLeader?.filter(v => (v.isApproved === "Approved" && v.tId !== userInfo()._id)).length > 0 || row?.approvedBySuperVisor?.filter(v => (v.isApproved === "Approved" && v.sId !== userInfo()._id)).length > 0) || (row?.userId?.toString() === userInfo()._id?.toString() && role === "Admin") || (row.isFullyApproved || row.isDeclined)) ? null : (
-                                            <IconButton aria-label="settings" >
-                                                <MoreVertIcon onClick={(e) => {
-                                                    handleClick(e, row)
-                                                    dispatch({ type: leaveReducerState.VIEW_DATA, payload: row })
-                                                }
-
-                                                } />
-                                            </IconButton>
-
-                                        )}
-
-                                        <Menu
-                                            sx={{ mt: '45px' }}
-                                            id="menu-appbar"
-                                            anchorEl={anchorEl}
-                                            anchorOrigin={{
-                                                vertical: 'top',
-                                                horizontal: 'right',
-                                            }}
-                                            keepMounted
-                                            transformOrigin={{
-                                                vertical: 'top',
-                                                horizontal: 'right',
-                                            }}
-                                            open={Boolean(anchorEl)}
-                                            onClose={handleClose}
-                                        >
-
-                                            <MenuItem onClick={handleEditFun}  >
-
-                                                <Typography
-                                                    textAlign="center">Edit</Typography>
-                                            </MenuItem>
-
-                                            <MenuItem onClick={(e) => {
-                                                handleClose()
-                                                deleteAleave(data.singleLeave._id)
-                                            }}>
-                                                <Typography textAlign="center">Delete</Typography>
-                                            </MenuItem>
-
-
-                                            {/* ))} */}
-                                        </Menu>
-                                    </StyledTableCell>
-                                </StyledTableRow>
-                            )
-                        })}
-                    </TableBody>
-                </Table>
-            </TableContainer>
+                                        <StyledTableCell>{fmt(row?.startDate)} → {fmt(row?.endDate)}</StyledTableCell>
+                                        <StyledTableCell>{row.totalDay}</StyledTableCell>
+                                        <StyledTableCell>
+                                            <Tooltip title={row.leaveReason}>
+                                                <VisibilityIcon color="action" />
+                                            </Tooltip>
+                                        </StyledTableCell>
+                                        <StyledTableCell><StatusChip tone={toneOf(st)} label={st} /></StyledTableCell>
+                                        {showApprovedBy ? (
+                                            <StyledTableCell>
+                                                <Tooltip sx={{ whiteSpace: "pre-line" }} title={approvedByText(row)}>
+                                                    <VisibilityIcon color="action" sx={{ cursor: "pointer" }} />
+                                                </Tooltip>
+                                            </StyledTableCell>
+                                        ) : null}
+                                        <StyledTableCell align="right">{actionBtn(row)}</StyledTableCell>
+                                    </StyledTableRow>
+                                )
+                            })}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            )}
+            {rowMenu}
 
 
             {/* modal */}
@@ -303,7 +302,7 @@ const LeaveDataTable = (props) => {
             <Modal title={"Update Leave"} open={open} handleClickClose={handleClickClose}>
                 <DialogContent sx={{ display: "flex", justifyContent: "center", flexDirection: "column" }}>
                     <Box sx={{ minWidth: 120 }}>
-                        <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+                        <FormControl sx={{ width: '100%', margin: "10px 0px 0px 0px" }}>
                             <InputLabel id="demo-simple-select-label">Select leave type</InputLabel>
                             <Select
                                 labelId="demo-simple-select-label"
@@ -327,7 +326,7 @@ const LeaveDataTable = (props) => {
                         </FormControl>
                     </Box>
                     <Box sx={{ minWidth: 120 }}>
-                        <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+                        <FormControl sx={{ width: '100%', margin: "10px 0px 0px 0px" }}>
                             <InputLabel id="demo-simple-select-label">Select leave duration</InputLabel>
                             <Select
                                 labelId="demo-simple-select-label"
@@ -364,7 +363,7 @@ const LeaveDataTable = (props) => {
                                     //         error: false,
                                     //     },
                                     // }}
-                                    label="From *" sx={{ width: 365, maxHeight: 345, }} value={dayjs(leaveRequest?.startDate)} onChange={(e) => {
+                                    label="From *" sx={{ width: '100%' }} value={dayjs(leaveRequest?.startDate)} onChange={(e) => {
                                         if (e?.['$d']) {
                                             setLeaveRequest({ ...leaveRequest, startDate: e["$d"], endDate: e["$d"], totalDay: 0.5 })
 
@@ -385,7 +384,7 @@ const LeaveDataTable = (props) => {
                                                 error: false,
                                             },
                                         }}
-                                        label="From *" value={dayjs(leaveRequest?.startDate)} sx={{ width: 365, maxHeight: 345, }}
+                                        label="From *" value={dayjs(leaveRequest?.startDate)} sx={{ width: '100%' }}
                                         onChange={(e) => {
                                             if (e?.['$d']) {
                                                 setLeaveRequest({ ...leaveRequest, startDate: new Date(new Date(e['$d']).setHours(0, 0, 0, 0)) })
@@ -405,7 +404,7 @@ const LeaveDataTable = (props) => {
                                                 error: (leaveRequest.startDate && leaveRequest.endDate && leaveRequest.startDate > leaveRequest.endDate) ? true : false,
                                             },
                                         }}
-                                        label="To *" value={dayjs(leaveRequest?.endDate)} sx={{ width: 365, maxHeight: 345, }}
+                                        label="To *" value={dayjs(leaveRequest?.endDate)} sx={{ width: '100%' }}
                                         onChange={(e) => {
                                             if (e?.['$d']) {
 
@@ -431,14 +430,14 @@ const LeaveDataTable = (props) => {
                         value={leaveRequest?.duration === "halfday" ? 0.5 : (leaveRequest?.startDate && leaveRequest?.endDate) && leaveRequest?.totalDay}
                         readOnly
 
-                        type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 10px 0px", pointerEvents: "none" }} />
+                        type="search" sx={{ width: '100%', margin: "10px 20px 10px 0px", pointerEvents: "none" }} />
                     {/* {leaveRequest.isHoliday && <span style={{ color: "#FF5252" }}>You are selecting date with hoilday</span>} */}
                     <TextField id="outlined-search" label="Reason *"
                         onChange={(e) => {
                             setLeaveRequest({ ...leaveRequest, leaveReason: e.target.value })
                         }}
                         value={leaveRequest?.leaveReason}
-                        type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 40px 0px" }} />
+                        type="search" sx={{ width: '100%', margin: "10px 20px 40px 0px" }} />
 
                 </DialogContent>
                 <DialogActions sx={{ display: "flex", justifyContent: "center" }}>

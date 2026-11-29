@@ -34,6 +34,12 @@ import EditIcon from '@mui/icons-material/Edit';
 import Autocomplete from '@mui/material/Autocomplete';
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import Loading from '../Hook/Loading/Loading';
+import { Avatar, Chip, Stack } from '@mui/material';
+import LoginIcon from '@mui/icons-material/Login';
+import LogoutIcon from '@mui/icons-material/Logout';
+import TimelapseIcon from '@mui/icons-material/Timelapse';
+import EventNoteIcon from '@mui/icons-material/EventNote';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel, EmptyState, StatusChip, useIsMobile } from '../shared/ui';
 // import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 // import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -1059,102 +1065,181 @@ const Punch = ({ project }) => {
 
     }, [punchedInfo])
 
+    // ---- presentation helpers (view only; same data/handlers as the old table) ----
+    const isMobile = useIsMobile()
+    const canPickEmployee = (userRole() === 'Admin' || userRole() === "Project Lead" || userRole() === "Team Lead")
+    const hour = new Date().getHours()
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+    const initialsOf = (n = '') => n.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+    const showProjectCol = attendenceList[0]?.userId === userId
+
+    const renderIn = (row) => (row?.modifiedCheckInTime === row?.checkInTime ?
+        <>{row?.checkInTime ? formatAMPM(new Date(row?.checkInTime)) : ""}</> :
+        <>
+            {row?.modifiedCheckInTime && <>  {formatAMPM(new Date(row?.modifiedCheckInTime))} <span style={{ color: "grey" }}>(Edited)</span> </>}
+            {row?.checkInTime ? (<> <br /> {formatAMPM(new Date(row?.checkInTime))} </>) : ""}
+        </>)
+    const renderOut = (row) => (row?.modifiedCheckOutTime === row?.checkOutTime ?
+        <>{row?.checkOutTime ? formatAMPM(new Date(row?.checkOutTime)) : ""}</> :
+        <>
+            {row?.modifiedCheckOutTime && <>  {formatAMPM(new Date(row?.modifiedCheckOutTime))} <span style={{ color: "grey" }}>(Edited)</span> </>}
+            {row?.checkOutTime ? (<> <br />{formatAMPM(new Date(row?.checkOutTime))} </>) : ""}
+        </>)
+    const hasOut = (row) => (row?.checkOutTime || row?.modifiedCheckOutTime)
+    const renderTotal = (row) => hasOut(row) ? totalHour(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime()) : ""
+    const renderOver = (row) => hasOut(row) ? overTime(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime()) : ""
+    const renderProjectBtn = (row, ind) => row?.userId === userId ? (
+        <IconButton color="primary" onClick={() => {
+            handleModalOpen(ind, row?.key, row?.userId)
+            getContributionProjectData(row?.userId, row?.key)
+            if (row.modifiedCheckInTime || row.checkInTime) {
+                setClickedRTotalHour(totalHour(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), (row?.modifiedCheckOutTime || row?.checkOutTime) ? new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime() : new Date()))
+            } else {
+                setClickedRTotalHour("Absent")
+            }
+        }}>
+            <AddIcon />
+        </IconButton>
+    ) : null
+    const renderActions = (row) => (
+        <Stack direction="row" alignItems="center" spacing={.5}>
+            <Tooltip title="Edit">
+                <EditIcon sx={{ cursor: 'pointer', color: 'text.secondary', '&:hover': { color: 'primary.main' } }} onClick={() => { handleUpateSingleAttendece(row) }} />
+            </Tooltip>
+            {row?.isModified && (
+                <Tooltip title="edited">
+                    <PriorityHighIcon sx={{ color: "red" }} />
+                </Tooltip>
+            )}
+        </Stack>
+    )
+    const dayTag = (row) => shouldDifferentColorRowWeekend(row?.key) ? <StatusChip label="Weekend" tone="info" /> : shouldDifferentColorRowHoliday(row?.key) ? <StatusChip label="Holiday" tone="error" /> : null
+    const rowBg = (row) => shouldDifferentColorRowWeekend(row?.key) ? "rgb(239, 250, 255, .7)" : shouldDifferentColorRowHoliday(row?.key) ? "rgb(255, 238, 238, .5)" : ""
+
     return (
         <>
             {
                 loading ?
                     <Loading /> :
-                    <Box sx={{ marginLeft: { sm: '60px', md: "280px", xs: "30px" }, marginRight: "30px" ,  maxWidth: '2618px'}}>
+                    <PageShell>
+                        <PageHeader
+                            icon={<AccessTimeIcon />}
+                            title={`${greeting}${decodedUser?.firstName ? ', ' + decodedUser.firstName : ''}!`}
+                            subtitle={`Attendance · ${formatDateMonth()}`}
+                        />
 
-                        <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                            <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Attendance</Typography>
-                        </Box>
-                        {/* Punch card Section */}
-                        <Box className={classes.cardWrapper}>
-                            <Card elevation={4}sx={{ width:{sm:'90%', md:'80%', xs:'100%'} }}>
-                                <CardContent>
-                                    <Typography sx={{ fontWeight: 'bolder' }}>Time Sheet<span className={classes.timeColor}> {formatDateMonth()} </span></Typography>
-                                    <Box className={classes.paperDesign}>
-                                        <Typography className='text-center'>Punched In at {punchedTime}</Typography>
-                                    </Box>
-                                    {/* Hour Circle */}
+                        {/* Punch card + KPIs */}
+                        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '420px 1fr' }, alignItems: 'start', mb: 3 }}>
+                            <Card elevation={0} sx={{ border: '1px solid #e8ebf3', textAlign: 'center' }}>
+                                <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
+                                    <Typography sx={{ fontWeight: 800 }}>Time Sheet<span className={classes.timeColor}> {formatDateMonth()} </span></Typography>
+                                    <Chip sx={{ mt: 2, fontWeight: 600 }} color={isPunchedIn ? 'success' : 'default'} icon={isPunchedIn ? <LoginIcon /> : <TimelapseIcon />}
+                                        label={punchedTime ? `Punched In at ${punchedTime}` : 'Not punched in yet'} />
+                                    {/* Hour Circle (#time is updated imperatively by updateTime) */}
                                     <Box className={classes.circleWrapper}>
-                                        <Box className={classes.circle}>
-                                            <Typography variant="h6" id='time'></Typography>
+                                        <Box sx={{
+                                            width: { xs: 170, sm: 200 }, height: { xs: 170, sm: 200 }, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            background: 'conic-gradient(from 0deg,#4f46e5,#7c3aed,#06b6d4,#4f46e5)', p: '8px',
+                                            boxShadow: isPunchedIn ? '0 0 0 8px rgba(79,70,229,.12), 0 12px 30px rgba(79,70,229,.3)' : '0 8px 20px rgba(30,41,59,.12)',
+                                            animation: isPunchedIn ? 'pulseRing 2.4s ease-in-out infinite' : 'none',
+                                            '@keyframes pulseRing': { '0%,100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.03)' } },
+                                        }}>
+                                            <Box sx={{ width: '100%', height: '100%', borderRadius: '50%', bgcolor: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }} id='time'></Typography>
+                                            </Box>
                                         </Box>
                                     </Box>
                                     <Box className={classes.button}>
                                         {
-                                            isPunchedIn ? <Button variant="contained" onClick={() => { punchOut() }}>Punch Out</Button> : <Button variant="contained" disabled={punchedInfo ? true : false} onClick={handleClickOpen}>Punch In</Button>
+                                            isPunchedIn ? <Button size="large" variant="contained" color="error" startIcon={<LogoutIcon />} sx={{ minWidth: 200, py: 1.2 }} onClick={() => { punchOut() }}>Punch Out</Button> : <Button size="large" variant="contained" startIcon={<LoginIcon />} sx={{ minWidth: 200, py: 1.2 }} disabled={punchedInfo ? true : false} onClick={handleClickOpen}>Punch In</Button>
                                         }
-
                                     </Box>
                                 </CardContent>
                             </Card>
+
+                            <Box>
+                                <CardGrid cols={2} sx={{ mb: 3 }}>
+                                    <StatCard icon={<TimelapseIcon />} label="Total Working Hours" value={totalWH || '—'} color="#4f46e5" />
+                                    <StatCard icon={<EventNoteIcon />} label="Records shown" value={attendenceList.length} color="#06b6d4" />
+                                </CardGrid>
+
+                                {/* Searching Div */}
+                                <Panel title="Find attendance" sx={{ mb: 0 }}>
+                                    <Grid container spacing={2}>
+                                        {canPickEmployee && <Grid item xs={12} sm={6} >
+                                            <FormControl sx={{ width: "100%" }}>
+                                                <InputLabel id="demo-simple-select-label">Select Employee</InputLabel>
+                                                <Select
+                                                    labelId="demo-simple-select-label"
+                                                    id="demo-simple-select"
+                                                    label="Age"
+                                                    onChange={(e) => {
+                                                        let uniqueEmpId = e.target.value.split('-')[0]
+                                                        let empId = e.target.value.split('-')[1]
+                                                        setFilteredId(uniqueEmpId)
+                                                        setFilteredEmpId(empId)
+                                                    }}
+                                                >
+                                                    <MenuItem value={`${decodedUser?._id}-${decodedUser?.empId}`}>{decodedUser?.firstName}</MenuItem>
+                                                    {
+                                                        allUser && allUser.map((val, ind) => {
+                                                            return (
+                                                                <MenuItem value={`${val._id}-${val.empId}`} >{val.firstName}</MenuItem>
+                                                            )
+                                                        })
+                                                    }
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>}
+                                        {/* Select Month And Year*/}
+                                        <Grid item xs={12} sm={canPickEmployee ? 6 : 12} >
+                                            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                                                <DatePicker label={'Select Month and Year'} views={['month', 'year']} onChange={(e) => {
+                                                    if (e?.['$d']) searchedDate(e['$d'])
+                                                }} sx={{ width: '100%' }} />
+                                            </LocalizationProvider>
+                                        </Grid>
+                                        <Grid item xs={12} >
+                                            <Button variant="contained" startIcon={<SearchIcon />} sx={{ height: '48px', width: '100%' }} onClick={fetchIndividualAttendance}>Search</Button>
+                                        </Grid>
+                                    </Grid>
+                                </Panel>
+                            </Box>
                         </Box>
-                        <Box sx={{ width:{sm:'90%', md:'80%', xs:'100%'}, margin: "10px auto" }}>
-                            <Card elevation='4' sx={{ maxHeight: 345, padding: "10px 0px 10px 0px" }}>
-                                <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: 'center', marginBottom: "15px" }}>
-                                    <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>Total Working Hours</Typography>
-                                    <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{totalWH}</Typography>
-                                </Box>
-                            </Card>
-                        </Box>
-                        {/*Attendance machine API get search box */}
-                        {/* <Button variant="contained" sx={{ height: '55px', maxHeight: 200, width: '30%' }} onClick={integrateMachineData}>Get Attendance</Button> */}
 
-                        {/* Searching Div */}
-
-                        <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "40px", maxWidth: '2618px', width: "100%" }}>
-                            <Grid container spacing={3}>
-                                {(userRole() === 'Admin' || userRole() === "Project Lead" || userRole() === "Team Lead") && <Grid item xs={12} sm={6} md={4} >
-                                    <FormControl sx={{ width: "100%" }}>
-                                        <InputLabel id="demo-simple-select-label">Select Employee</InputLabel>
-                                        <Select
-                                            labelId="demo-simple-select-label"
-                                            id="demo-simple-select"
-                                            // value={age}
-                                            label="Age"
-                                            onChange={(e) => {
-                                                // console.log(e);
-                                                let uniqueEmpId = e.target.value.split('-')[0]
-                                                let empId = e.target.value.split('-')[1]
-                                                setFilteredId(uniqueEmpId)
-                                                setFilteredEmpId(empId)
-                                            }}
-                                        >
-                                            <MenuItem value={`${decodedUser?._id}-${decodedUser?.empId}`}>{decodedUser?.firstName}</MenuItem>
-                                            {
-                                                allUser && allUser.map((val, ind) => {
-                                                    // console.log(val.empId);
-                                                    return (
-                                                        <MenuItem value={`${val._id}-${val.empId}`} >{val.firstName}</MenuItem>
-                                                    )
-                                                })
-                                            }
-                                        </Select>
-                                    </FormControl>
-                                </Grid>}
-                                {/* Select Month And Year*/}
-                                <Grid item xs={12} sm={6} md={4} >
-                                    <LocalizationProvider dateAdapter={AdapterDayjs}>
-                                        <DatePicker label={'Select Month and Year'} views={['month', 'year']} onChange={(e) => {
-                                            if (e?.['$d']) searchedDate(e['$d'])
-                                        }} sx={{ maxHeight: 200, width: '100%' }} />
-                                    </LocalizationProvider>
-                                </Grid>
-
-                                <Grid item xs={12} sm={6} md={4} >
-                                    <Button variant="contained" sx={{ height: '55px', maxHeight: 200, width: '100%' }} onClick={fetchIndividualAttendance}>Search</Button>
-                                </Grid>
-                            </Grid>
-                        </Box>
-                        {/* } */}
-
-                        <Grid container xs={12} sm={12} md={12}>
-
-                            <TableContainer elevation={3} component={Paper} sx={{ marginTop: "30px", marginBottom: "30px", maxWidth: '2618px' }}>
-                                <Table sx={{ minWidth: 650 }} aria-label="simple table">
+                        {/* Attendance records: table on desktop, cards on mobile */}
+                        {attendenceList.length === 0 ? <Panel><EmptyState title="No attendance records" hint="Pick a month and press Search." /></Panel> :
+                        isMobile ? (
+                            <Stack spacing={1.5} sx={{ mb: 3 }}>
+                                {attendenceList.map((row, ind) => (
+                                    <Paper key={ind} elevation={0} sx={{ p: 2, border: '1px solid #e8ebf3', borderRadius: 3, bgcolor: rowBg(row) || '#fff' }}>
+                                        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
+                                            <Avatar sx={{ bgcolor: 'primary.main', width: 36, height: 36, fontSize: 14 }}>{initialsOf(row?.name)}</Avatar>
+                                            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                                <Typography sx={{ fontWeight: 700 }} noWrap>{row?.name}</Typography>
+                                                <Typography variant="caption" color="text.secondary">{row?.key}</Typography>
+                                            </Box>
+                                            {dayTag(row)}
+                                            {renderActions(row)}
+                                        </Stack>
+                                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 1.5 }}>
+                                            <Box><Typography variant="caption" color="text.secondary">Punch In</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{renderIn(row) || '—'}</Typography></Box>
+                                            <Box><Typography variant="caption" color="text.secondary">Punch Out</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{renderOut(row) || '—'}</Typography></Box>
+                                            <Box><Typography variant="caption" color="text.secondary">Total Hour</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{renderTotal(row) || '—'}</Typography></Box>
+                                            <Box><Typography variant="caption" color="text.secondary">Overtime</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{renderOver(row) || '—'}</Typography></Box>
+                                        </Box>
+                                        {renderProjectBtn(row, ind) && (
+                                            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 1.5, pt: 1, borderTop: '1px dashed #e8ebf3' }}>
+                                                <Typography variant="body2" color="text.secondary">Assigned Project</Typography>
+                                                {renderProjectBtn(row, ind)}
+                                            </Stack>
+                                        )}
+                                    </Paper>
+                                ))}
+                            </Stack>
+                        ) : (
+                            <TableContainer elevation={0} component={Paper} sx={{ mb: 3, border: '1px solid #e8ebf3' }}>
+                                <Table sx={{ minWidth: 650 }} aria-label="attendance table">
                                     <TableHead>
                                         <TableRow>
                                             <StyledTableCell sx={{ fontWeight: "bold" }}>Name</StyledTableCell>
@@ -1163,107 +1248,37 @@ const Punch = ({ project }) => {
                                             <StyledTableCell sx={{ fontWeight: "bold" }}>Punch Out</StyledTableCell>
                                             <StyledTableCell sx={{ fontWeight: "bold" }}>Total Hour</StyledTableCell>
                                             <StyledTableCell sx={{ fontWeight: "bold" }}>Overtime</StyledTableCell>
-                                            {attendenceList[0]?.userId === userId ? <StyledTableCell sx={{ fontWeight: "bold" }}>Assigned Project</StyledTableCell> : null}
+                                            {showProjectCol ? <StyledTableCell sx={{ fontWeight: "bold" }}>Assigned Project</StyledTableCell> : null}
                                             <StyledTableCell sx={{ fontWeight: "bold" }}>Actions</StyledTableCell>
-
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
                                         {
                                             attendenceList.map((row, ind) => (
-                                                <StyledTableRow
-                                                    key={ind}
-                                                    style={{ backgroundColor: shouldDifferentColorRowWeekend(row?.key) ? "rgb(239, 250, 255, .7)" : shouldDifferentColorRowHoliday(row?.key) ? "rgb(255, 238, 238, .5)" : "" }}
-                                                >
+                                                <StyledTableRow hover key={ind} style={{ backgroundColor: rowBg(row) }}>
                                                     <StyledTableCell component="th" scope="row">
-                                                        {row?.name}
-                                                    </StyledTableCell>
-
-                                                    <StyledTableCell component="th" scope="row">
-                                                        {row?.key}
-                                                    </StyledTableCell>
-
-                                                    <StyledTableCell component="th" scope="row" style={{}} >
-                                                        {row?.modifiedCheckInTime === row?.checkInTime ?
-                                                            <>
-                                                                {row?.checkInTime ? formatAMPM(new Date(row?.checkInTime)) : ""}
-
-                                                            </> : <>
-                                                                {row?.modifiedCheckInTime && <>  {formatAMPM(new Date(row?.modifiedCheckInTime))} <span style={{ color: "grey" }}>(Edited)</span> </>
-                                                                }
-                                                                {row?.checkInTime ? (<> <br /> {formatAMPM(new Date(row?.checkInTime))} </>) : ""}
-
-                                                            </>}
-                                                        {/* {row?.modifiedCheckInTime && (<Tooltip title="edited">
-                                            <PriorityHighIcon sx={{ color: "red" }} />
-                                        </Tooltip>)} */}
-
-                                                    </StyledTableCell>
-
-                                                    <StyledTableCell component="th" scope="row" style={{}}>
-                                                        {row?.modifiedCheckOutTime === row?.checkOutTime ? <>
-                                                            {row?.checkOutTime ? formatAMPM(new Date(row?.checkOutTime)) : ""}
-
-                                                        </> : <>
-                                                            {row?.modifiedCheckOutTime && <>  {formatAMPM(new Date(row?.modifiedCheckOutTime))} <span style={{ color: "grey" }}>(Edited)</span> </>}
-                                                            {/* <br /> */}
-                                                            {row?.checkOutTime ? (<> <br />{formatAMPM(new Date(row?.checkOutTime))} </>) : ""}
-
-                                                        </>}
-                                                        {/* {row?.modifiedCheckOutTime && (<Tooltip title="edited">
-                                            <PriorityHighIcon sx={{ color: "red" }} />
-                                        </Tooltip>)} */}
-
+                                                        <Stack direction="row" spacing={1.25} alignItems="center">
+                                                            <Avatar sx={{ width: 30, height: 30, fontSize: 12, bgcolor: 'primary.main' }}>{initialsOf(row?.name)}</Avatar>
+                                                            <span style={{ fontWeight: 600 }}>{row?.name}</span>
+                                                        </Stack>
                                                     </StyledTableCell>
                                                     <StyledTableCell component="th" scope="row">
-                                                        {(row?.checkOutTime || row?.modifiedCheckOutTime) ? totalHour(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime()) : ""}
+                                                        <Stack direction="row" spacing={1} alignItems="center"><span>{row?.key}</span>{dayTag(row)}</Stack>
                                                     </StyledTableCell>
-                                                    <StyledTableCell component="th" scope="row">
-                                                        {(row?.checkOutTime || row?.modifiedCheckOutTime) ? overTime(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime()) : ""}
-                                                    </StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderIn(row)}</StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderOut(row)}</StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderTotal(row)}</StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderOver(row)}</StyledTableCell>
                                                     {/* Assigned Project JSX */}
-                                                    <StyledTableCell component="th" scope="row">
-                                                        {
-                                                            row?.userId === userId ? (
-                                                                <IconButton onClick={() => {
-                                                                    handleModalOpen(ind, row?.key, row?.userId)
-                                                                    getContributionProjectData(row?.userId, row?.key)
-                                                                    if (row.modifiedCheckInTime || row.checkInTime) {
-                                                                        setClickedRTotalHour(totalHour(new Date(row?.modifiedCheckInTime || row?.checkInTime).getTime(), (row?.modifiedCheckOutTime || row?.checkOutTime) ? new Date(row?.modifiedCheckOutTime || row?.checkOutTime).getTime() : new Date()))
-                                                                    } else {
-                                                                        setClickedRTotalHour("Absent")
-                                                                    }
-
-                                                                }
-                                                                }>
-                                                                    <AddIcon />
-                                                                </IconButton>
-                                                            ) : null
-                                                        }
-
-                                                    </StyledTableCell>
-
-                                                    <StyledTableCell component="th" scope="row">
-                                                        <Tooltip title="Edit">
-                                                            <EditIcon onClick={(e) => {
-                                                                handleUpateSingleAttendece(row)
-                                                            }} />
-                                                        </Tooltip>
-
-                                                        {row?.isModified && (
-                                                            <Tooltip title="edited">
-                                                                <PriorityHighIcon sx={{ color: "red" }} />
-                                                            </Tooltip>
-
-                                                        )}
-                                                    </StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderProjectBtn(row, ind)}</StyledTableCell>
+                                                    <StyledTableCell component="th" scope="row">{renderActions(row)}</StyledTableCell>
                                                 </StyledTableRow>
                                             ))
                                         }
                                     </TableBody>
                                 </Table>
                             </TableContainer>
-                        </Grid>
+                        )}
 
 
                         {/* Contribution Add Modal */}
@@ -1598,7 +1613,7 @@ const Punch = ({ project }) => {
                             </DialogActions>
                         </BootstrapDialog>
 
-                    </Box>
+                    </PageShell>
             }
         </>
 

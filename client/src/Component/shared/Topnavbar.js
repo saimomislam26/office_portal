@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useAsyncError, useNavigate } from 'react-router-dom'
+import { useAsyncError, useNavigate, useLocation } from 'react-router-dom'
 import Cookies from 'js-cookie'
 import jwtDecode from 'jwt-decode';
 // Importing from MUI
@@ -129,8 +129,11 @@ const AppBar = styled(MuiAppBar, {
 const Topnavbar = (props) => {
 
   const navigate = useNavigate()
+  const { pathname } = useLocation();
+  const isActive = (p) => (p === '' ? pathname === '/' : pathname === `/${p}` || pathname.startsWith(`/${p}/`));
   const theme = useTheme();
-  const [open, setOpen] = useState(true);
+  // temporary (mobile) drawer starts closed; desktop uses the permanent drawer
+  const [open, setOpen] = useState(window.innerWidth >= 900);
   const profileInfo = userInfo();
   const [anchorElUser, setAnchorElUser] = useState(null);
   const [openLeave, setOpenLeave] = useState(false)
@@ -200,6 +203,7 @@ const Topnavbar = (props) => {
 
   const saveMenuData = (text) => {
     navigate(`/${text}`)
+    if (window.innerWidth < 900) setOpen(false)
   }
 
   const handleSpaceKeyPress = (event) => {
@@ -278,8 +282,11 @@ const Topnavbar = (props) => {
 
   const drawer = (
     <div>
-      <DrawerHeader>
-        <IconButton onClick={handleDrawerClose}>
+      <DrawerHeader sx={{ justifyContent: 'space-between', px: 2 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 800, letterSpacing: .5, background: 'linear-gradient(90deg,#4f46e5,#7c3aed)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          NSL PORTAL
+        </Typography>
+        <IconButton onClick={handleDrawerClose} sx={{ display: { md: 'none' } }}>
           {theme.direction === 'rtl' ? <ChevronRightIcon /> : <ChevronLeftIcon />}
         </IconButton>
       </DrawerHeader>
@@ -296,6 +303,7 @@ const Topnavbar = (props) => {
                     px: 2.5,
                   }}
                   onClick={() => { saveMenuData('signin') }}
+                    selected={isActive('signin')}
                 >
                   <ListItemIcon
                     sx={{
@@ -307,27 +315,6 @@ const Topnavbar = (props) => {
                     <LoginIcon />
                   </ListItemIcon>
                   <ListItemText primary={'Sign In'} sx={{ opacity: open ? 1 : 0 }} />
-                </ListItemButton>
-              </ListItem>
-              <ListItem disablePadding sx={{ display: 'block' }}>
-                <ListItemButton
-                  sx={{
-                    minHeight: 48,
-                    justifyContent: open ? 'initial' : 'center',
-                    px: 2.5,
-                  }}
-                  onClick={(e) => { handleOpen(e) }}
-                >
-                  <ListItemIcon
-                    sx={{
-                      minWidth: 0,
-                      mr: open ? 3 : 'auto',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <LoginIcon />
-                  </ListItemIcon>
-                  <ListItemText primary={'User Access'} sx={{ opacity: open ? 1 : 0 }} />
                 </ListItemButton>
               </ListItem>
             </>
@@ -344,6 +331,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('') }}
+                    selected={isActive('')}
                   >
                     <ListItemIcon
                       sx={{
@@ -367,6 +355,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('allemployee') }}
+                    selected={isActive('allemployee')}
                   >
                     <ListItemIcon
                       sx={{
@@ -389,6 +378,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('attendance') }}
+                    selected={isActive('attendance')}
                   >
                     <ListItemIcon
                       sx={{
@@ -412,6 +402,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('holiday') }}
+                    selected={isActive('holiday')}
                   >
                     <ListItemIcon
                       sx={{
@@ -434,6 +425,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('leaveemployee') }}
+                    selected={isActive('leaveemployee')}
                   >
                     <ListItemIcon
                       sx={{
@@ -460,6 +452,7 @@ const Topnavbar = (props) => {
                         px: 2.5,
                       }}
                       onClick={() => { saveMenuData('leaveadmin') }}
+                    selected={isActive('leaveadmin')}
                     >
                       <ListItemIcon
                         sx={{
@@ -483,6 +476,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('teamlead') }}
+                    selected={isActive('teamlead')}
                   >
                     <ListItemIcon
                       sx={{
@@ -504,6 +498,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('projects') }}
+                    selected={isActive('projects')}
                   >
                     <ListItemIcon
                       sx={{
@@ -525,6 +520,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('knowledge_shareing') }}
+                    selected={isActive('knowledge_shareing')}
                   >
                     <ListItemIcon
                       sx={{
@@ -546,6 +542,7 @@ const Topnavbar = (props) => {
                       px: 2.5,
                     }}
                     onClick={() => { saveMenuData('Planner') }}
+                    selected={isActive('Planner')}
                   >
                     <ListItemIcon
                       sx={{
@@ -595,14 +592,14 @@ const Topnavbar = (props) => {
           >
             {width < 900 && <MenuIcon />}
           </IconButton>
-          <Typography variant="h6" noWrap component="div">
+          <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 800, letterSpacing: .5 }}>
             NSL Portal
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
           {
             localStorage.getItem('_info') ?
               <Box sx={{ flexGrow: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px' }}>
-                <Typography variant="p" component="div" sx={{ marginRight: "15px" }}>{decode?.firstName}</Typography>
+                <Typography variant="p" component="div" sx={{ marginRight: "15px", fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{decode?.firstName}</Typography>
                 <Tooltip title="Open settings">
                   <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
                     <Avatar imgProps={{ crossOrigin: "false" }} alt="Remy Sharp" src={profileImg(profileImagePath)} />

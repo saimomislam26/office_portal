@@ -20,6 +20,8 @@ import { getAllUserApi } from "../../api/userApi";
 import dayjs from "dayjs";
 import { toast } from "react-toastify";
 import ProjectTask from "../ProjectTask/ProjectTask";
+import { PageShell, PageHeader } from "../shared/ui";
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import { getASubprojectApi, updateSubProjectApi } from "../../api/subProjectApi";
 
 
@@ -68,6 +70,9 @@ const Item = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(0),
     textAlign: 'center',
     color: theme.palette.text.secondary,
+    borderRadius: 18,
+    border: '1px solid #e8ebf3',
+    boxShadow: 'none',
 }));
 const SubProjectDetail = () => {
     const jwt = localStorage.getItem('_token');
@@ -310,29 +315,25 @@ const SubProjectDetail = () => {
     return (
         <>
             {loading ? (<Loading />) : (
-                <Box
-
-                    sx={{
-                        marginLeft: { sm: "30px", md: "280px", xs: "30px" },
-                        marginRight: "30px",
-                    }}
-                >
+                <PageShell>
 
 
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                        <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Sub Project</Typography>
-                        {userRole() === 'Admin' && <Button variant="contained"
+                    <PageHeader
+                        title={projectInfo?.projectName || "Sub Project"}
+                        subtitle={`${projectInfo?.projectCode || ""} · Deadline ${projectInfo?.projectEndTime ? new Date(projectInfo.projectEndTime).toLocaleDateString() : "-"}`}
+                        icon={<AccountTreeIcon />}
+                        actions={userRole() === 'Admin' && <Button variant="contained"
                             onClick={() => openModal("modal1")}
                             startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} >
                             Edit Sub Project
                         </Button>}
-                    </Box>
+                    />
                     <Grid container spacing={2}>
                         <Grid item xs={12} md={8}>
                             <Stack>
                                 <Item sx={{ textAlign: "justify", p: "1rem" }}  >
-                                    <Typography sx={{ fontSize: "2rem", fontWeight: "500", textAlign: "left" }}>{projectInfo?.projectName}</Typography>
-                                    <p>{projectInfo.projectDescription}</p>
+                                    <Typography variant="overline" sx={{ color: "primary.main", fontWeight: 800, letterSpacing: 1 }}>About this project</Typography>
+                                    <Typography sx={{ color: "text.primary", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{projectInfo.projectDescription}</Typography>
 
                                 </Item>
 
@@ -346,55 +347,23 @@ const SubProjectDetail = () => {
 
                         <Grid item xs={12} md={4} sx={{ p: "0", width: "100%" }}>
                             <Stack spacing={1} sx={{ ".text-end": { textAlign: { sm: "end", md: "left" } } }} >
-                                <Item sx={{ p: "1rem" }}>
-                                    <Typography>Project Detail</Typography>
-                                    <table class="table table-striped table-border" style={{
-                                        tableLayout: "fixed",
-                                        width: "100%"
-                                    }}>
-                                        <tbody style={{ textAlign: "left" }}>
-                                            <tr>
-                                                <td>Project Code:</td>
-                                                <td class="text-end">{projectInfo?.projectCode}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Owner:</td>
-                                                <td class="text-end">{projectInfo?.projectOwner}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Supervisors Hours:</td>
-                                                <td class="text-end">{projectInfo?.superVisorTime}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Teamleads Hours:</td>
-                                                <td class="text-end">{projectInfo?.leadTime}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Members Hours:</td>
-                                                <td class="text-end">{projectInfo?.memberTime}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Total Hours:</td>
-                                                <td class="text-end">{[projectInfo?.leadTime, projectInfo?.superVisorTime, projectInfo?.memberTime].reduce((a, c) => a += c, 0) || 0}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Created:</td>
-                                                <td class="text-end">{new Date(projectInfo?.projectStartTime).toLocaleDateString()}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Deadline:</td>
-                                                <td class="text-end">{new Date(projectInfo?.projectEndTime).toLocaleDateString()}</td>
-                                            </tr>
-                                            <tr>
-                                                <td>Status:</td>
-                                                <td class="text-end" style={{ color: `${projectInfo?.isCurrentlyActive ? "red" : "green"}` }}>{projectInfo?.isCurrentlyActive ? "Locked" : "Running"}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                <Item sx={{ p: "1.25rem" }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, textAlign: "left" }}>Project Details</Typography>
+                                    <Box>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Project Code:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{projectInfo?.projectCode}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Owner:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{projectInfo?.projectOwner}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Supervisors Hours:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{projectInfo?.superVisorTime}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Teamleads Hours:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{projectInfo?.leadTime}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Members Hours:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{projectInfo?.memberTime}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Total Hours:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{[projectInfo?.leadTime, projectInfo?.superVisorTime, projectInfo?.memberTime].reduce((a, c) => a += c, 0) || 0}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Created:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{new Date(projectInfo?.projectStartTime).toLocaleDateString()}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Deadline:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} >{new Date(projectInfo?.projectEndTime).toLocaleDateString()}</Typography></Stack>
+                                            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1.1, borderBottom: "1px solid #eef0f6", "&:last-child": { borderBottom: 0 } }}><Typography variant="body2" color="text.secondary">Status:</Typography><Typography variant="body2" sx={{ fontWeight: 700, textAlign: "right" }} style={{ color: `${projectInfo?.isCurrentlyActive ? "red" : "green"}` }}>{projectInfo?.isCurrentlyActive ? "Locked" : "Running"}</Typography></Stack>
+                                        </Box>
                                 </Item>
 
                                 <Item sx={{ ".MuiListItemText-primary": { color: "black" }, boxShadow: "none" }} >
-                                    <div class="card project-user">
+                                    <div class="card project-user" style={{ boxShadow: "none" }}>
                                         <div class="card-body">
                                             <h6 class="card-title m-b-20 d-flex justify-content-around align-items-baseline">
                                                 <p> Assigned Leader </p>
@@ -467,7 +436,7 @@ const SubProjectDetail = () => {
                                 </Item>
 
                                 <Item sx={{ ".MuiListItemText-primary": { color: "black" }, boxShadow: "none" }} >
-                                    <div class="card project-user">
+                                    <div class="card project-user" style={{ boxShadow: "none" }}>
                                         <div class="card-body">
                                             <h6 class="card-title m-b-20 d-flex justify-content-around align-items-baseline">
                                                 <p> Assigned Members </p>
@@ -827,7 +796,7 @@ const SubProjectDetail = () => {
                         </DialogActions>
                     </BootstrapDialog>
 
-                </Box>
+                </PageShell>
 
 
             )}

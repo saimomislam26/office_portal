@@ -4,6 +4,9 @@ import './index.css';
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from "react-router-dom";
 import App from './App'
+import './design.css';
+import { ThemeProvider } from '@mui/material/styles';
+import theme from './theme';
 import { Provider } from 'react-redux'
 import store from './store/slices';
 
@@ -13,7 +16,9 @@ root.render(
   <BrowserRouter>
     {/* <React.StrictMode> */}
       <Provider store={store}>
-        <App />
+        <ThemeProvider theme={theme}>
+          <App />
+        </ThemeProvider>
       </Provider>
     {/* </React.StrictMode> */}
   </BrowserRouter>

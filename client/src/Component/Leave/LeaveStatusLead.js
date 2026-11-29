@@ -43,6 +43,11 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { toast } from 'react-toastify';
 import userRole from '../Hook/userHook';
 import jwtDecode from 'jwt-decode';
+import Avatar from '@mui/material/Avatar';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
+import HourglassIcon from '@mui/icons-material/HourglassTop';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel, EmptyState, StatusChip, useIsMobile } from '../shared/ui';
 
 
 const PAGESIZE = 2;
@@ -408,17 +413,103 @@ const LeaveStatusLead = () => {
             ))}
         </Menu>
     )
+    // ---- presentation helpers (logic untouched) ----
+    const isMobile = useIsMobile()
+    const isAdminRole = userRole() === "Admin"
+    const rowStatus = (row) => isAdminRole ? row.isAdminApproved : row?.isApproved[0]
+    const toneOf = (st) => st === 'Approved' ? 'success' : st === 'Declined' ? 'error' : 'warning'
+    const fmt = (d) => d ? new Date(d).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : ""
+    const typeColor = { casual: '#4f46e5', sick: '#e11d48', special: '#f59e0b' }
+    const initials = (n) => (n || '?').toString().split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
+    const statusControl = (row) => (
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }} onClick={(e) => {
+            statusHandleClick(e, row)
+            setSingleLeave({ ...row })
+        }}>
+            <StatusChip tone={toneOf(rowStatus(row))} label={rowStatus(row)} />
+            <ArrowDropDownIcon fontSize="small" color="action" sx={{
+                display: rowStatus(row) !== "Pending" ? "none" : "block"
+            }} onClick={(e) => {
+                dispatch({
+                    type: leaveReducerState.VIEW_DATA,
+                    payload: row
+                })
+                setSingleLeave(row)
+            }} />
+        </Box>
+    )
+    const adminAction = (row) => isAdminRole ? (
+        <IconButton aria-label="settings" onClick={(e) => {
+            dispatch({ type: leaveReducerState.VIEW_DATA, payload: row })
+            handleClick(e)
+        }}>
+            <MoreVertIcon />
+        </IconButton>
+    ) : null
+    const sharedMenus = (
+        <>
+            <Menu
+                sx={{ mt: '45px' }}
+                id="menu-appbar"
+                anchorEl={statusachorEl}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                keepMounted
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                open={Boolean(statusachorEl)}
+                onClose={statusHandleClose}
+            >
+                {leaveStatusSettings.map((setting) => {
+                    return (
+                        <MenuItem key={setting} value={setting} onClick={(e) => {
+                            let status = e.currentTarget.childNodes[0].textContent;
+
+                            updateStatus(singleLeave, status)
+                            statusHandleClose(e)
+
+                        }}>
+                            <Typography textAlign="center" value={setting} >{setting}</Typography>
+                        </MenuItem>
+                    )
+                })}
+            </Menu>
+            {isAdminRole ? (
+                <Menu
+                    sx={{ mt: '45px' }}
+                    id="menu-appbar-admin"
+                    anchorEl={anchorEl}
+                    anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    keepMounted
+                    transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    open={Boolean(anchorEl)}
+                    onClose={handleClose}
+                >
+                    <MenuItem key={'delete'} onClick={(e) => {
+                        handleClose(e)
+                        deleteAleave(state.singleLeave._id)
+                    }}>
+                        <Typography textAlign="center">Delete</Typography>
+                    </MenuItem>
+                </Menu>
+            ) : null}
+        </>
+    )
+    const pendingCount = state.leaves.filter(r => rowStatus(r) === 'Pending').length
     return (
-        <Box sx={{ marginLeft: { sm: '20px', md: "280px", xs: '20px' }, marginRight: "30px", maxWidth: '2618px' }}>
-
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Leave</Typography>
-
-            </Box>
+        <PageShell>
+            <PageHeader
+                title="Leave Approvals"
+                subtitle="Review, approve or decline team leave requests"
+                icon={<FactCheckIcon />}
+            />
+            <CardGrid cols={3} sx={{ mb: 3 }}>
+                <StatCard icon={<FactCheckIcon />} label="Requests on this page" value={state.leaves.length} />
+                <StatCard icon={<HourglassIcon />} label="Awaiting your action" value={pendingCount} color="#f59e0b" />
+                <StatCard icon={<DoneAllIcon />} label="Already reviewed" value={state.leaves.length - pendingCount} color="#16a34a" />
+            </CardGrid>
 
             {/* Searching Div */}
-            <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "40px", maxWidth: '2168px' }}>
-                <Grid container spacing={3} >
+            <Panel title="Filter requests">
+                <Grid container spacing={2} >
                     <Grid item xs={12} sm={4} md={2} >
                         {(userRole() === 'Admin' || userRole() === "Project Lead" || userRole() === "Team Lead") &&
                             (
@@ -530,156 +621,69 @@ const LeaveStatusLead = () => {
                         >Search</Button>
                     </Grid>
                 </Grid>
-            </Box>
-            <Grid container xs={12} sm={12} md={12}>
-                <TableContainer elevation={3} component={Paper} sx={{ marginTop: "30px", maxWidth: '2618px' }}>
-                    <Table sx={{ minWidth: 650 }} aria-label="simple table">
+            </Panel>
+
+            {state.leaves.length === 0 ? <Panel><EmptyState title="No leave requests found" hint="Adjust the filters and search again." /></Panel> : isMobile ? (
+                <Box sx={{ display: 'grid', gap: 1.5 }}>
+                    {state.leaves.map((row, ind) => (
+                        <Paper key={ind} elevation={0} sx={{ p: 2, borderRadius: 3, border: '1px solid #e8ebf3', borderLeft: `5px solid ${typeColor[row.leaveType?.toLowerCase()] || '#64748b'}` }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <Avatar sx={{ bgcolor: '#e0e7ff', color: '#4338ca', fontWeight: 700 }}>{initials(row.user)}</Avatar>
+                                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                    <Typography sx={{ fontWeight: 700 }} noWrap>{row.user}</Typography>
+                                    <Typography variant="body2" color="text.secondary">{row.leaveType} · {row.totalDay} day{parseFloat(row.totalDay) === 1 ? '' : 's'}</Typography>
+                                </Box>
+                                {adminAction(row)}
+                            </Box>
+                            <Typography variant="body2" sx={{ mt: 1.5 }}>{fmt(row.startDate)} → {fmt(row.endDate)}</Typography>
+                            {row.leaveReason ? <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>“{row.leaveReason}”</Typography> : null}
+                            <Box sx={{ mt: 1.5 }}>{statusControl(row)}</Box>
+                        </Paper>
+                    ))}
+                </Box>
+            ) : (
+                <TableContainer elevation={0} component={Paper} sx={{ border: '1px solid #e8ebf3' }}>
+                    <Table sx={{ minWidth: 650 }} aria-label="leave approvals">
                         <TableHead>
-                            <TableRow>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Employee</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Leave type</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>From</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>To</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>No of Days</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Reason</StyledTableCell>
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Status</StyledTableCell>
-                                {/* <StyledTableCell sx={{ fontWeight: "bold" }}>Approved By</StyledTableCell> */}
-                                <StyledTableCell sx={{ fontWeight: "bold" }}>Actions</StyledTableCell>
+                            <TableRow sx={{ bgcolor: '#eef0fb' }}>
+                                {['Employee', 'Leave type', 'Period', 'Days', 'Reason', 'Status'].map(h => (
+                                    <StyledTableCell key={h} sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>{h}</StyledTableCell>
+                                ))}
+                                <StyledTableCell align="right" sx={{ fontWeight: "bold", bgcolor: 'transparent' }}>Actions</StyledTableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {state.leaves.map((row, ind) => (
-                                <StyledTableRow
-                                    key={ind}
-                                >
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.user}
+                                <StyledTableRow key={ind}>
+                                    <StyledTableCell>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                            <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: '#e0e7ff', color: '#4338ca', fontWeight: 700 }}>{initials(row.user)}</Avatar>
+                                            <b>{row.user}</b>
+                                        </Box>
                                     </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.leaveType}
+                                    <StyledTableCell>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                            <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: typeColor[row.leaveType?.toLowerCase()] || '#64748b' }} />
+                                            {row.leaveType}
+                                        </Box>
                                     </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.startDate ? new Date(row.startDate).toDateString() : ""}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.endDate ? new Date(row.endDate).toDateString() : ""}
-
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {row.totalDay}
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
+                                    <StyledTableCell>{fmt(row.startDate)} → {fmt(row.endDate)}</StyledTableCell>
+                                    <StyledTableCell>{row.totalDay}</StyledTableCell>
+                                    <StyledTableCell>
                                         <Tooltip title={row.leaveReason}>
-                                            <VisibilityIcon sx={{ cursor: "pointer" }} />
+                                            <VisibilityIcon color="action" sx={{ cursor: "pointer" }} />
                                         </Tooltip>
                                     </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row" >
-                                        <div style={{
-                                            border: '1px solid', width: '100px', height: '20px', borderRadius: "50px", display: "flex", justifyContent: 'center', alignItems: "center", cursor: "pointer",
-                                            color: ((userRole() !== "Admin" && row?.isApproved[0] === "Approved") || (userRole() === "Admin" && row?.isAdminApproved === "Approved")) ? "green" : ((userRole() !== "Admin" && row?.isApproved[0] === "Declined") || (userRole() === "Admin" && row?.isAdminApproved === "Declined")) ? "red" : "black"
-                                            ,
-
-
-                                        }} onClick={(e) => {
-                                            statusHandleClick(e, row)
-                                            setSingleLeave({ ...row })
-
-                                        }}>{userRole() === "Admin" ? row.isAdminApproved : row?.isApproved[0]}
-
-                                            <ArrowDropDownIcon sx={{
-                                                display: ((userRole() !== "Admin" && row?.isApproved[0] !== "Pending") || (userRole() === "Admin" && row?.isAdminApproved !== "Pending")) ? "none" : "block"
-                                            }} onClick={(e) => {
-                                                dispatch({
-                                                    type: leaveReducerState.VIEW_DATA,
-                                                    payload: row
-                                                })
-                                                setSingleLeave(row)
-                                            }} /></div>
-
-                                        <Menu
-                                            sx={{ mt: '45px' }}
-                                            id="menu-appbar"
-                                            anchorEl={statusachorEl}
-                                            anchorOrigin={{
-                                                vertical: 'top',
-                                                horizontal: 'right',
-                                            }}
-                                            keepMounted
-                                            transformOrigin={{
-                                                vertical: 'top',
-                                                horizontal: 'right',
-                                            }}
-                                            open={Boolean(statusachorEl)}
-                                            onClose={statusHandleClose}
-
-
-                                        >
-                                            {leaveStatusSettings.map((setting) => {
-                                                return (
-                                                    <MenuItem key={setting} value={setting} onClick={(e) => {
-                                                        let status = e.currentTarget.childNodes[0].textContent;
-
-                                                        updateStatus(singleLeave, status)
-                                                        statusHandleClose(e)
-
-                                                    }}>
-                                                        <Typography textAlign="center" value={setting} >{setting}</Typography>
-                                                    </MenuItem>
-                                                )
-
-                                            }
-                                            )}
-                                        </Menu>
-
-
-                                    </StyledTableCell>
-                                    <StyledTableCell component="th" scope="row">
-                                        {userRole() === "Admin" ? (
-                                            <>
-
-                                                <IconButton aria-label="settings" >
-                                                    <MoreVertIcon onClick={(e) => {
-                                                        dispatch({ type: leaveReducerState.VIEW_DATA, payload: row })
-                                                        handleClick(e)
-                                                    }
-                                                    } />
-                                                </IconButton>
-                                                <Menu
-                                                    sx={{ mt: '45px' }}
-                                                    id="menu-appbar"
-                                                    anchorEl={anchorEl}
-                                                    anchorOrigin={{
-                                                        vertical: 'top',
-                                                        horizontal: 'right',
-                                                    }}
-                                                    keepMounted
-                                                    transformOrigin={{
-                                                        vertical: 'top',
-                                                        horizontal: 'right',
-                                                    }}
-                                                    open={Boolean(anchorEl)}
-                                                    onClose={handleClose}
-                                                >
-                                                    <MenuItem key={'delete'} onClick={(e) => {
-                                                        // handleClickOpen()
-                                                        handleClose(e)
-                                                        deleteAleave(state.singleLeave._id)
-                                                    }}>
-                                                        <Typography textAlign="center">Delete</Typography>
-                                                    </MenuItem>
-
-                                                </Menu>
-                                            </>
-
-                                        ) : null}
-                                    </StyledTableCell>
+                                    <StyledTableCell>{statusControl(row)}</StyledTableCell>
+                                    <StyledTableCell align="right">{adminAction(row)}</StyledTableCell>
                                 </StyledTableRow>
                             ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
-            </Grid>
-            <Box sx={{ width: "100%", marginTop: "50px", display: "flex", justifyContent: 'center' }}>
+            )}
+            {sharedMenus}
+            <Box sx={{ width: "100%", marginTop: "32px", display: "flex", justifyContent: 'center' }}>
                 <Pagination page={pageNumber} count={Math.ceil(statusQuery.totalCount / statusQuery.pageSize)}
                     onChange={(e, v) => paginationHandle(e, v)}
                 />
@@ -732,7 +736,7 @@ const LeaveStatusLead = () => {
                     </Button>
                 </DialogActions>
             </BootstrapDialog> */}
-        </Box>
+        </PageShell>
     )
 }
 

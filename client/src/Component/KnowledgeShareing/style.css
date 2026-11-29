@@ -1,59 +1,19 @@
+/* Knowledge Sharing: all rules scoped under .ks-* so nothing leaks into other pages. */
+.ks-card { transition: transform .25s ease, box-shadow .25s ease; }
+.ks-card:hover { transform: translateY(-6px); box-shadow: 0 16px 34px rgba(79,70,229,.18) !important; }
+.ks-card:hover .ks-thumb-icon { transform: scale(1.15); }
+.ks-thumb-icon { transition: transform .3s ease; }
+.ks-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ks-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ks-chips::-webkit-scrollbar { display: none; }
 
-  
-  .container {
-    max-width: 700px;
-    margin: 0 auto;
-    font-weight: bolder;
-  }
-  
-  h1 {
-    text-align: center;
-    margin-bottom: 20px;
-  }
-  
-  .form-group {
-    margin-bottom: 15px;
-  }
-  
-  label {
-    display: block;
-    margin-bottom: 5px;
-  }
-  
-  input[type="text"],
-  input[type="file"],
-  textarea {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    box-sizing: border-box;
-  }
-  
-  select {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-  }
-  
-  .form-group input[type="checkbox"] {
-    margin-right: 5px;
-  }
-  
-  button[type="submit"] {
-    background-color: #4CAF50;
-    color: white;
-    padding: 10px 20px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    float: right; /* Move submit button to the right */
-  }
-  
-  button[type="submit"]:hover {
-    background-color: #45A049;
-  }
-  .ProseMirror{
-    height: 500px !important;
-  }
+/* 16:9 responsive player (video-react fluid) */
+.ks-player { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 14px 34px rgba(15,23,42,.35); }
+.ks-player .video-react { border-radius: 16px; }
+
+/* article body */
+.ks-article { font-size: 1.05rem; line-height: 1.8; color: #334155; white-space: pre-wrap; word-break: break-word; }
+.ks-article::first-letter { text-transform: uppercase; }
+
+/* rich-text editor height (kept from the original stylesheet) */
+.ProseMirror { height: 500px !important; }

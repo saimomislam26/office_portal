@@ -37,6 +37,9 @@ import Cookies from 'js-cookie';
 import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 import userRole from '../Hook/userHook';
+import BeachAccessIcon from '@mui/icons-material/BeachAccess';
+import EventNoteIcon from '@mui/icons-material/EventNote';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel } from '../shared/ui';
 import { totalHolidays, totalHolidaysCustomize } from '../functions/commonFunc';
 import { leaveReducer, leaveReducerInitialState, leaveReducerState } from './leaveReducer';
 import LeaveDataTable from './LeaveDataTable';
@@ -491,56 +494,28 @@ const LeaveEmployee = () => {
         <>
             {isLoading ? <Loading /> : (
 
-                <Box sx={{ marginLeft: { sm: '20px', md: "280px", xs: '20px' }, marginRight: "30px", maxWidth: '2618px' }}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                        <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Leave</Typography>
-                        <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleClickOpen}>
-                            Apply Leave
-                        </Button>
-                    </Box>
+                <PageShell>
+                    <PageHeader
+                        title="My Leave"
+                        subtitle="Track your balance, apply and follow up on requests"
+                        icon={<BeachAccessIcon />}
+                        actions={<Button variant="contained" startIcon={<AddIcon />} onClick={handleClickOpen}>Apply Leave</Button>}
+                    />
 
-                    <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "40px", maxWidth: '2618px' }}>
-                        {/* <Grid container spacing={3} >
-                    {leaveSummery?.totalYearlyLeave?.map((val, ind) => {
-                        // margin: "10px 20px 20px 0px",
-                        return (
-
-                            <Grid item xs={12} sm={6} md={4} sx={{ width: '100%' }}>
-                                <Card elevation='4' sx={{ maxHeight: 345, padding: "10px 0px 10px 0px" }}>
-                                    <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: 'center', marginBottom: "15px" }}>
-                                        <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{val.leaveCategory.toUpperCase()}</Typography>
-                                        <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{val.leaveAmount}</Typography>
-                                    </Box>
-                                </Card>
-                            </Grid>
-
-                        )
-                    })}
-                </Grid> */}
-                        <Grid container spacing={3} >
-                            {leaveStat?.map((val, ind) => {
-                                // margin: "10px 20px 20px 0px",
-                                return (
-
-                                    <Grid item xs={12} sm={6} md={4} sx={{ width: '100%' }}>
-                                        <Card elevation='4' sx={{ maxHeight: 345, padding: "10px 0px 10px 0px" }}>
-                                            <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: 'center', marginBottom: "15px" }}>
-                                                <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{val?.name}</Typography>
-                                                <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{leaveSummery?.totalTaken?.find(v => v._id === val._id)?.total || 0}</Typography>
-                                            </Box>
-                                        </Card>
-                                    </Grid>
-
-                                )
-                            })}
-                        </Grid>
-
-                    </Box>
+                    <CardGrid cols={Math.min(Math.max(leaveStat?.length || 1, 1), 4)} sx={{ mb: 3 }}>
+                        {leaveStat?.map((val, ind) => {
+                            const taken = leaveSummery?.totalTaken?.find(v => v._id === val._id)?.total || 0
+                            const palette = ['#4f46e5', '#e11d48', '#f59e0b', '#16a34a', '#06b6d4']
+                            return (
+                                <StatCard key={val?._id || ind} icon={<EventNoteIcon />} label={`${val?.name} taken`} value={taken} color={palette[ind % palette.length]} />
+                            )
+                        })}
+                    </CardGrid>
 
 
                     {/* Searching Div */}
-                    <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "40px", maxWidth: '2618px' }}>
-                        <Grid container spacing={3}>
+                    <Panel title="Filter requests" sx={{ mb: 0 }}>
+                        <Grid container spacing={2}>
 
                             {/* Leave type */}
                             <Grid item xs={12} sm={4} md={2} >
@@ -609,7 +584,7 @@ const LeaveEmployee = () => {
                                 <Button variant="contained" sx={{ height: '50px', width: '100%' }} onClick={() => { getLeaveData(); getLeaveSummary() }}>Search</Button>
                             </Grid>
                         </Grid>
-                    </Box>
+                    </Panel>
 
                     <Grid container xs={12} sm={12} md={12}>
                         <LeaveDataTable data={state} dispatch={dispatch} getLeaveData={getLeaveData} />
@@ -622,6 +597,7 @@ const LeaveEmployee = () => {
                         onClose={handleClickClose}
                         aria-labelledby="customized-dialog-title"
                         open={open}
+                        fullWidth maxWidth="xs"
                     >
                         <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleClickClose}>
                             Apply Leave
@@ -632,7 +608,7 @@ const LeaveEmployee = () => {
 
                         }}>
                             <Box sx={{ minWidth: 120 }}>
-                                <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+                                <FormControl sx={{ width: '100%', margin: "10px 0px 0px 0px" }}>
                                     <InputLabel id="demo-simple-select-label">Select leave type</InputLabel>
                                     <Select
                                         labelId="demo-simple-select-label"
@@ -653,7 +629,7 @@ const LeaveEmployee = () => {
                                 </FormControl>
                             </Box>
                             <Box sx={{ minWidth: 120 }}>
-                                <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+                                <FormControl sx={{ width: '100%', margin: "10px 0px 0px 0px" }}>
                                     <InputLabel id="demo-simple-select-label">Select leave duration</InputLabel>
                                     <Select
                                         labelId="demo-simple-select-label"
@@ -696,7 +672,7 @@ const LeaveEmployee = () => {
                                                                 error: false,
                                                             },
                                                         }}
-                                                        label="From *" sx={{ width: 365, maxHeight: 345, }} value={dayjs(leaveRequest.startDate)} onChange={(e) => {
+                                                        label="From *" sx={{ width: '100%' }} value={dayjs(leaveRequest.startDate)} onChange={(e) => {
                                                             if (e?.['$d']) {
                                                                 setLeaveRequest({ ...leaveRequest, startDate: e["$d"], endDate: e["$d"], totalDay: 0.5 })
 
@@ -722,7 +698,7 @@ const LeaveEmployee = () => {
                                                                     error: false,
                                                                 },
                                                             }}
-                                                            label="From *" value={dayjs(leaveRequest.startDate)} sx={{ width: 365, maxHeight: 345, }}
+                                                            label="From *" value={dayjs(leaveRequest.startDate)} sx={{ width: '100%' }}
                                                             onChange={(e) => {
                                                                 if (e?.['$d']) {
                                                                     setLeaveRequest({ ...leaveRequest, startDate: new Date(new Date(e['$d']).setHours(0, 0, 0, 0)) })
@@ -748,7 +724,7 @@ const LeaveEmployee = () => {
                                                                     error: (leaveRequest.startDate && leaveRequest.endDate && leaveRequest.startDate > leaveRequest.endDate) ? true : false,
                                                                 },
                                                             }}
-                                                            label="To *" value={dayjs(leaveRequest.endDate)} sx={{ width: 365, maxHeight: 345, }}
+                                                            label="To *" value={dayjs(leaveRequest.endDate)} sx={{ width: '100%' }}
                                                             onChange={(e) => {
                                                                 if (e?.['$d']) {
                                                                     let endDate = new Date(new Date(e['$d']).setHours(23, 59, 59, 999));
@@ -782,7 +758,7 @@ const LeaveEmployee = () => {
                                                                         error: false,
                                                                     },
                                                                 }}
-                                                                label="From *" sx={{ width: 365, maxHeight: 345, }} value={dayjs(leaveRequest.startDate)} onChange={(e) => {
+                                                                label="From *" sx={{ width: '100%' }} value={dayjs(leaveRequest.startDate)} onChange={(e) => {
                                                                     if (e?.['$d']) {
                                                                         setLeaveRequest({ ...leaveRequest, startDate: e["$d"], endDate: e["$d"] })
                                                                     }
@@ -828,7 +804,7 @@ const LeaveEmployee = () => {
                                 error={(leaveRequest?.totalDay && parseFloat(leaveRequest?.totalDay) <= 0) ? true : false}
                                 value={leaveRequest.duration === "halfday" ? 0.5 : leaveRequest.duration === "timerange" ? watchTime && parseFloat(timeRangeDayConvert(watchTime)).toFixed(2) : (leaveRequest.startDate && leaveRequest.endDate) && leaveRequest.totalDay}
                                 readOnly
-                                type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 10px 0px" }} />
+                                type="search" sx={{ width: '100%', margin: "10px 20px 10px 0px" }} />
                             {leaveRequest.isHoliday && <span style={{ color: "#FF5252" }}>You are selecting date with holiday or weekend</span>}
                             <Box sx={{ minWidth: 120 }}>
 
@@ -836,7 +812,7 @@ const LeaveEmployee = () => {
                                     onChange={(e) => {
                                         setLeaveRequest({ ...leaveRequest, leaveReason: e.target.value })
                                     }}
-                                    type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 40px 0px" }} />
+                                    type="search" sx={{ width: '100%', margin: "10px 20px 40px 0px" }} />
                             </Box>
                         </DialogContent>
                         <DialogActions sx={{ display: "flex", justifyContent: "center" }}>
@@ -847,7 +823,7 @@ const LeaveEmployee = () => {
                     </BootstrapDialog>
 
 
-                </Box>
+                </PageShell>
 
             )}
         </>

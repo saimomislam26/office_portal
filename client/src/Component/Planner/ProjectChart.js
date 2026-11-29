@@ -4,6 +4,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { Pie } from 'react-chartjs-2';
+import { PageHeader, Panel } from '../shared/ui';
+import InsightsIcon from '@mui/icons-material/Insights';
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Button, Box, Grid, FormControl, Select, InputLabel, MenuItem, Typography } from '@mui/material';
 import Cookies from 'js-cookie';
 import jwtDecode from 'jwt-decode';
@@ -234,15 +236,13 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
             :
             <>
            
-                <Box sx={{ width: {sm:"100%", xs:"100%", md:"75vw"}, height: "100%" }}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                        <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Planner</Typography>
-
-                    </Box>
-                    <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "40px", maxWidth: '2168px' }}>
-                        <Grid container spacing={5} >
-                            <Grid item xs={12} sm={12} md={6} >
-                                <Grid xs={12} sm={12} md={12} sx={{ marginBottom: "30px" }}>
+                <Box sx={{ width: "100%", height: "100%" }}>
+                    <PageHeader title="Planner" subtitle="Contribution hours by project, month and sub project" icon={<InsightsIcon />} />
+                    <Box sx={{ width: '100%' }}>
+                        <Grid container spacing={{ xs: 2, md: 3 }} >
+                            <Grid item xs={12} sm={12} md={5} >
+                              <Panel title="Contribution split">
+                                <Grid xs={12} sm={12} md={12} sx={{ marginBottom: "20px" }}>
                                     {!pieChartSelect && <LocalizationProvider dateAdapter={AdapterDayjs}>
                                         <DatePicker
                                             label={'Select Month and Year'}
@@ -256,7 +256,9 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                 </Grid>
 
                                 <Grid xs={12} sm={12} md={12}>
+                                    <Box sx={{ maxWidth: 420, mx: 'auto' }}>
                                     {!isLoading && <Pie data={chartData} options={options} height={350} width={350} />}
+                                    </Box>
                                 </Grid>
 
                                 <div>{showBackButton && (
@@ -264,17 +266,18 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                         Back to Project
                                     </Button>
                                 )}</div>
+                              </Panel>
                             </Grid>
 
-                            <Grid item xs={12} sm={12} md={6} >
+                            <Grid item xs={12} sm={12} md={7} >
                                 {
                                     !pieChartSelect ? (
                                         <Box >
-                                            <h2>Employee Project Contribution</h2>
+                                            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>Employee Project Contribution</Typography>
                                             <TableContainer component={Paper} sx={{ maxHeight: '320px', overflowY: 'scroll', marginBottom:"10px" }}>
                                                 <Table>
                                                     <TableHead>
-                                                        <TableRow style={{ backgroundColor: '#e3e3e3' }}>
+                                                        <TableRow style={{ backgroundColor: '#e0e7ff' }}>
                                                             <TableCell style={{ fontWeight: 'bold' }}>Project Code</TableCell>
                                                             <TableCell style={{ fontWeight: 'bold' }}>Total Contribution</TableCell>
                                                             <TableCell style={{ fontWeight: 'bold' }}>Month</TableCell>
@@ -297,7 +300,7 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                                 });
 
                                                                 return Object.keys(contributionsPerMonth).map((month, idx) => (
-                                                                    <TableRow key={`${projectKey}-${idx}`} style={{ backgroundColor: index % 2 === 0 ? '#3498db' : 'white' }}>
+                                                                    <TableRow key={`${projectKey}-${idx}`} style={{ backgroundColor: index % 2 === 0 ? '#eef0fb' : 'white' }}>
                                                                         {idx === 0 && (
                                                                             <TableCell rowSpan={Object.keys(contributionsPerMonth).length}>
                                                                                 {projectKey}
@@ -329,7 +332,7 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                                 <TableContainer component={Paper}>
                                                                     <Table>
                                                                         <TableHead>
-                                                                            <TableRow style={{ backgroundColor: '#e3e3e3' }}>
+                                                                            <TableRow style={{ backgroundColor: '#e0e7ff' }}>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Project Code</TableCell>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Sub Project Code</TableCell>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Total Contribution {renderTotalContributionTime()}</TableCell>
@@ -359,11 +362,11 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                             :
 
                                                             <div>
-                                                                <h2>Employee Project Contribution</h2>
+                                                                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>Employee Project Contribution</Typography>
                                                                 <TableContainer component={Paper}>
                                                                     <Table>
                                                                         <TableHead>
-                                                                            <TableRow style={{ backgroundColor: '#e3e3e3' }}>
+                                                                            <TableRow style={{ backgroundColor: '#e0e7ff' }}>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Project Code</TableCell>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Total Contribution</TableCell>
                                                                                 <TableCell style={{ fontWeight: 'bold' }}>Month</TableCell>
@@ -387,7 +390,7 @@ const ProjectChart = ({ onProjectSelect, onSubProjectSelect, selectedProjectProp
                                                                                         });
 
                                                                                         return Object.keys(contributionsPerMonth).map((month, idx) => (
-                                                                                            <TableRow key={`${projectKey}-${idx}`} style={{ backgroundColor: index % 2 === 0 ? '#3498db' : 'white' }}>
+                                                                                            <TableRow key={`${projectKey}-${idx}`} style={{ backgroundColor: index % 2 === 0 ? '#eef0fb' : 'white' }}>
                                                                                                 {idx === 0 && (
                                                                                                     <TableCell rowSpan={Object.keys(contributionsPerMonth).length}>
                                                                                                         {projectKey}

@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import axois from "axios"
 import TextEditorLayout from './TextEditorLayout'
-import {  Backdrop, Box, Button,  FormControl, IconButton, InputLabel, Menu, MenuItem, Select } from '@mui/material'
+import {  Backdrop, Box, Button, Chip, FormControl, IconButton, InputAdornment, InputLabel, Menu, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import SchoolIcon from '@mui/icons-material/School';
+import SearchIcon from '@mui/icons-material/Search';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import OndemandVideoIcon from '@mui/icons-material/OndemandVideo';
+import ArticleIcon from '@mui/icons-material/Article';
+import { PageShell, PageHeader, Panel } from '../shared/ui';
+import './style.css';
 import { BigPlayButton, Player } from 'video-react';
 import "video-react/dist/video-react.css"; // import css
 import Gallery from './Gallery';
@@ -170,78 +177,86 @@ const Main = () => {
     setOpenD(newOpen);
   };
 
+  const [search, setSearch] = useState("");
+  const visibleBlog = (allBlog || []).filter(v => !search.trim() || (v.title || "").toLowerCase().includes(search.trim().toLowerCase()));
+
   return (
-    <Box sx={{ marginLeft: { sm: '60px', md: "280px", xs: "30px" }, marginRight: "30px" }}>
-      <Box sx={{display: "flex", justifyContent: "space-between", margin: "0 0 2rem 0", flexWrap: "wrap"}}>
-         {/* video/ audio dropdown */}
-      <Box sx={{ minWidth: 200 }}>
-      <FormControl fullWidth>
-        <InputLabel id="demo-simple-select-label">Blog Type</InputLabel>
-        <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={blogType}
-          label="Blog Type"
-          onChange={ (e)=>  handleChange(e, 'blog')}
-        >
-          <MenuItem value={"video"}>Video</MenuItem>
-          <MenuItem value={"blog"}>Blog</MenuItem>
-        </Select>
-      </FormControl>
-    </Box>
-    {/* knowledge Category */}
-    <div>
-    <FormControl sx={{  width: 200 }}>
-        <InputLabel id="demo-multiple-checkbox-label">Knowledge Type</InputLabel>
-        <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={knowledgeType}
-          label="Knowledge Type"
-          onChange={(e)=> handleChange(e, 'knowledgeType')}
-        >
-          <MenuItem value={"general"}>General</MenuItem>
-          <MenuItem value={"management"}>Management</MenuItem>
-          <MenuItem value={"course"}>Course</MenuItem>
-
-        </Select>
-      </FormControl>
-    </div>
-
-    {/* category filter  */}
-    <div style={{display: "flex"}}>
-    <FormControl sx={{  width: 200 }}>
-        <InputLabel id="demo-multiple-checkbox-label">Category</InputLabel>
-        <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={knowledgeType}
-          label="Category"
-          onChange={(e)=> handleChange(e, 'knowledgeType')}
-        >
-          <MenuItem value={"general"}>Science</MenuItem>
-          <MenuItem value={"management"}>AI</MenuItem>
-          <MenuItem value={"course"}>Machine Learning</MenuItem>
-
-        </Select>
-      </FormControl>
-      
-      <IconButton onClick={(e)=> {
-        if(order === 1){
-          setOrder(0)
+    <PageShell>
+      <PageHeader
+        icon={<SchoolIcon />}
+        title="Knowledge Sharing"
+        subtitle="Learn from videos and blogs shared across the team"
+        actions={
+          <Button component={Link} to={'/knowledge_shareing/controller'} variant="contained" startIcon={<AddCircleOutlineIcon />}>
+            Admin Controller
+          </Button>
         }
-        else setOrder(1)
-      }}>
-        {order === 1 ? <ExpandMoreIcon /> : <ExpandLessIcon />}
-      </IconButton>
-    </div>
+      />
 
+      <Panel sx={{ mb: 3 }}>
+        <Stack spacing={2}>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search by title..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
+          />
 
-    <Button variant="contained" > <Link style={{color: "#fff"}} to={'/knowledge_shareing/controller'}>Admin Controller </Link> </Button>
-      </Box>
-      <Gallery allBlog={allBlog} />
-      
-    </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+            {/* video / blog switch (same state as before) */}
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              color="primary"
+              value={blogType}
+              onChange={(e, val) => { if (val) handleChange({ target: { value: val } }, 'blog') }}
+            >
+              <ToggleButton value="video" sx={{ px: 2.5, gap: 1 }}><OndemandVideoIcon fontSize="small" /> Video</ToggleButton>
+              <ToggleButton value="blog" sx={{ px: 2.5, gap: 1 }}><ArticleIcon fontSize="small" /> Blog</ToggleButton>
+            </ToggleButtonGroup>
+
+            {/* knowledge type chips (same state as before) */}
+            <div className="ks-chips">
+              {[['general', 'General'], ['management', 'Management'], ['course', 'Course']].map(([val, label]) => (
+                <Chip
+                  key={val}
+                  label={label}
+                  clickable
+                  color={knowledgeType === val ? 'primary' : 'default'}
+                  variant={knowledgeType === val ? 'filled' : 'outlined'}
+                  onClick={() => handleChange({ target: { value: val } }, 'knowledgeType')}
+                />
+              ))}
+            </div>
+
+            {/* category filter + order toggle (unchanged wiring) */}
+            <Box sx={{ display: 'flex', alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
+              <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 200 }, flex: { xs: 1, sm: 'none' } }}>
+                <InputLabel id="ks-category-label">Category</InputLabel>
+                <Select
+                  labelId="ks-category-label"
+                  id="ks-category"
+                  value={knowledgeType}
+                  label="Category"
+                  onChange={(e) => handleChange(e, 'knowledgeType')}
+                >
+                  <MenuItem value={"general"}>Science</MenuItem>
+                  <MenuItem value={"management"}>AI</MenuItem>
+                  <MenuItem value={"course"}>Machine Learning</MenuItem>
+                </Select>
+              </FormControl>
+              <IconButton onClick={() => { if (order === 1) { setOrder(0) } else setOrder(1) }}>
+                {order === 1 ? <ExpandMoreIcon /> : <ExpandLessIcon />}
+              </IconButton>
+            </Box>
+          </Box>
+        </Stack>
+      </Panel>
+
+      <Gallery allBlog={visibleBlog} />
+    </PageShell>
   )
 }
 

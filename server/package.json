@@ -6,6 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "nodemon ./src/server.js",
+    "seed": "node ./dbSeed/seeding.js",
+    "seed:dummy": "node ./dbSeed/dummyData.js",
     "cluster": "pm2 start ./src/server.js -i -1",
     "doc": "jsdoc -c jsdoc.json"
   },

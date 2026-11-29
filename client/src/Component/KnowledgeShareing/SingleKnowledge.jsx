@@ -1,7 +1,11 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import VideoPlayer from './Player';
-import { Button, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Avatar, Button, Chip, Divider, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
+import { PageShell, Panel, EmptyState } from '../shared/ui';
+import './style.css';
 import { styled } from '@mui/material/styles';
 
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -168,115 +172,103 @@ function SingleKnowledge() {
     }
   }
   
-  return (
-    <Box sx={{ marginLeft: { sm: '60px', md: "280px", xs: "30px" }, marginRight: "30px" }}>
-      <Box component={'div'} sx={{
-        display: "flex",
-        flexDirection: { xs: "column", md: "row" }
-      }}>
+  const authors = knowledge?.author?.map(c => c.name).join(', ');
+  const cats = knowledge?.categories?.map(c => c.name) || [];
 
-        <Box component={'div'} style={{ flex: 2, width: "100%", }}>
+  return (
+    <PageShell>
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/knowledge_shareing')} sx={{ mb: 1.5 }}>
+        Back to library
+      </Button>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,2fr) minmax(300px,1fr)' }, alignItems: 'start' }}>
+
+        {/* main column: player + article */}
+        <Box sx={{ minWidth: 0 }}>
           {knowledge?.knowledgeType === "video" ? <VideoPlayer videoPath={videoPathConverter(mainVideoFilePath)} /> : ""}
-          <Box>
-            <h3 style={{ padding: "1rem 0", fontWeight: "600", letterSpacing: "1.5px" }} component={'h3'}>Title: {knowledge?.title}</h3>
-            <Box sx={{
-              '&:first-letter': {
-                textTransform: "uppercase"
-              }
-            }} >{knowledge?.description}</Box>
-          </Box>
+          <Panel sx={{ mt: knowledge?.knowledgeType === "video" ? 3 : 0 }}>
+            <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
+              <Chip size="small" color="primary" label={knowledge?.knowledgeType === "video" ? "Video" : "Blog"} />
+              {cats.map(c => <Chip key={c} size="small" variant="outlined" label={c} />)}
+            </Stack>
+            <Typography variant="h4" component="h1" sx={{ fontWeight: 800, lineHeight: 1.25, fontSize: { xs: '1.6rem', md: '2.1rem' }, wordBreak: 'break-word' }}>
+              {knowledge?.title}
+            </Typography>
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ my: 2 }}>
+              <Avatar sx={{ bgcolor: 'primary.main' }}>{(authors || '?').charAt(0).toUpperCase()}</Avatar>
+              <Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{authors || 'Unknown author'}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {knowledge?.createdAt ? new Date(knowledge.createdAt).toLocaleString() : ''}
+                </Typography>
+              </Box>
+            </Stack>
+            <Divider sx={{ mb: 2 }} />
+            <div className="ks-article">{knowledge?.description}</div>
+          </Panel>
         </Box>
-        <Box component={'div'} style={{ flex: 1, width: "100%", }}>
-          <div style={{
-            width: "80%",
-            margin: "auto"
-          }} >
+
+        {/* side column: sticky details + attachments */}
+        <Box sx={{ position: { lg: 'sticky' }, top: { lg: 84 }, minWidth: 0 }}>
+          <Panel title="Details" sx={{ mb: 2 }}>
+            <Stack spacing={1.25}>
+              <Typography variant="body2"><b>Author:</b> {authors}</Typography>
+              <Typography variant="body2"><b>Category:</b> {cats.join(', ')}</Typography>
+              <Typography variant="body2"><b>Published:</b> {new Date(knowledge?.createdAt).toLocaleString()}</Typography>
+            </Stack>
             <Button variant='contained' fullWidth sx={{
+              mt: 2.5,
               backgroundColor: "#cd1717",
               fontWeight: "600",
-              "&:hover": {
-                background: "#d32727"
-              }
-
+              boxShadow: 'none',
+              "&:hover": { background: "#d32727" }
             }}
               endIcon={<DeleteIcon />}
               onClick={deleteSingleKnowledge}
             > Delete </Button>
+          </Panel>
 
-          </div>
-          <Box>
-            <Box sx={{ backgroundColor: "#F3F3F3", margin: "auto", width: "80%", display: "flex", flexDirection: "column" }}>
-              <div style={{ textAlign: "center" }}>
-                Details
-              </div>
-              <div style={{
-                display: "flex",
-                justifyContent: "flex-start",
-                flexDirection: "column",
-                padding: "1rem"
-              }}>
-                <span>Authror: {knowledge?.author?.reduce((s, c, ind) => s += c.name + (ind < knowledge.author.length - 1 ? ', ' : ""), "")}</span>
-                <span>Category: {knowledge?.categories?.reduce((s, c, ind) => s += c.name + (ind < knowledge.categories.length - 1 ? ', ' : ""), "")}</span>
-                <span>Published: {new Date(knowledge?.createdAt).toLocaleString()}</span>
-
-              </div>
-            </Box>
-
-            <Box sx={{ backgroundColor: "#F3F3F3", margin: "auto", width: "80%", display: "flex", flexDirection: "column", marginTop: "1rem" }}>
-              <Box style={{ textAlign: "center", padding: "1rem", backgroundColor: "#87abd0", fontWeight: "bolder", letterSpacing: '1.5px' }} component={Paper}>
-                Other's Attachments
-                <Button
-      component="label"
-      role={undefined}
-      variant=""
-      tabIndex={-1}
-      startIcon={<CloudUploadIcon />}
-    >
-      <VisuallyHiddenInput type="file" accept='.docx,.doc,.pptx,.ppt,.xlsx,.xls, .pdf'  onChange={(e)=> {
-        attachmentUpload(e)
-      }} />
-    </Button>          
- </Box>
-              <TableContainer component={Paper}>
-                <Table sx={{ minWidth: 300 }} aria-label="simple table">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Name</TableCell>
-                      <TableCell align="right">Type</TableCell>
-                      <TableCell align="right">Download</TableCell>
-                      <TableCell align="right">Actions</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {othersFile?.map((row) => (
-                      <TableRow
-                        key={row._id}
-                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                      >
-                        <TableCell component="th" scope="row">
-                          {truncateWithEllipsis(FromPathTofileName(row.link) , 20)}
-                        </TableCell>
-                        <TableCell align="right">{mappingFormatValue(row.fileType)}</TableCell>
-                        <TableCell align="right"><CloudDownloadIcon sx={{cursor: "pointer"}} onClick = {(e)=> {
-                          attachmentDownload(row._id, FromPathTofileName(row.link));
-                        }} /></TableCell>
-                        <TableCell align="right"><DeleteIcon sx={{cursor: "pointer"}} onClick={()=> attachmentDelete(row._id)} /></TableCell>
-
-
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </Box>
-
-          </Box>
-
-
+          <Panel
+            title="Other's Attachments"
+            noPad
+            action={
+              <Button component="label" role={undefined} variant="outlined" size="small" tabIndex={-1} startIcon={<CloudUploadIcon />}>
+                Upload
+                <VisuallyHiddenInput type="file" accept='.docx,.doc,.pptx,.ppt,.xlsx,.xls, .pdf' onChange={(e) => {
+                  attachmentUpload(e)
+                }} />
+              </Button>
+            }
+          >
+            {othersFile?.length ? (
+              <Stack divider={<Divider />}>
+                {othersFile.map((row) => (
+                  <Stack key={row._id} direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: 1.25 }}>
+                    <Avatar variant="rounded" sx={{ bgcolor: '#e0e7ff', color: 'primary.main', width: 38, height: 38 }}>
+                      <InsertDriveFileIcon fontSize="small" />
+                    </Avatar>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" noWrap title={FromPathTofileName(row.link)} sx={{ fontWeight: 600 }}>
+                        {truncateWithEllipsis(FromPathTofileName(row.link), 28)}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">{mappingFormatValue(row.fileType)}</Typography>
+                    </Box>
+                    <IconButton aria-label="download" size="small" onClick={() => attachmentDownload(row._id, FromPathTofileName(row.link))}>
+                      <CloudDownloadIcon />
+                    </IconButton>
+                    <IconButton aria-label="delete" size="small" onClick={() => attachmentDelete(row._id)}>
+                      <DeleteIcon />
+                    </IconButton>
+                  </Stack>
+                ))}
+              </Stack>
+            ) : (
+              <EmptyState title="No attachments" hint="Upload a document to share it here." />
+            )}
+          </Panel>
         </Box>
 
       </Box>
-    </Box>
+    </PageShell>
   );
 }
 

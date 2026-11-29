@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { BigPlayButton, Player } from 'video-react';
 import "video-react/dist/video-react.css"; // import css
 import axios from 'axios';
+import './style.css';
 const VideoPlayer = ({videoPath}) => {
     const [videoUrl, setVideoUrl] = useState("");
     // assets/videos/course/video1499867005.mp4
@@ -37,8 +38,9 @@ const VideoPlayer = ({videoPath}) => {
     //   getVideo()
     // }, [])
     return (
-        <div style={{ width: "100%", padding:".3rem", backgroundColor: "black", borderRadius: "10px" }}>
+        <div className="ks-player">
           <Player
+            fluid
             playsInline
             poster="https://scottfortunoff.com/wp-content/uploads/2018/12/video_icon-768x693.jpg"
             src={videoPath}

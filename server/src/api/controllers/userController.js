@@ -28,7 +28,7 @@ module.exports.createUser = async (req, res) => {
         if (isErrorFounds(errors)) return res.status(400).json({ "message": errors })
         const { firstName, lastName, email, password, designation, role, department, empId, joiningDate } = req.body;
         const user = await User.findOne({ email: email });
-        if (user) return res.status(400).json("Employee already exist");
+        if (user) return res.status(400).json("Employee already exist"); 
 
         const hashPassword = await hashPasswordGenarator(password)
         const userData = { firstName, lastName, email, password: hashPassword, designation, role, department, empId, joiningDate }

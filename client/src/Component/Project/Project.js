@@ -25,6 +25,11 @@ import { getAllDesignations } from "../../api/designationApi";
 import { getAllRoles } from "../../api/roleApi";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
+import { PageShell, PageHeader, StatCard, CardGrid, EmptyState } from "../shared/ui";
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
+import GroupsIcon from '@mui/icons-material/Groups';
 
 
 const ITEM_HEIGHT = 48;
@@ -311,49 +316,40 @@ const Project = () => {
   }, []);
 
   return (
-    <Box sx={{ marginLeft: { sm: '20px', md: "280px", xs: '20px' }, marginRight: "30px", maxWidth: '2618px' }}>
+    <PageShell>
       {loading ? (
-        <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: "40px", maxWidth: "2618px" }}>
-          <Grid container spacing={3}>
-            {
-              [0, 1, 2, 4].map((val, ind) => {  
-                return (
-                  <Grid item xs={12} sm={6} md={3}>
-                    <Card elevation='4' sx={{ width: '100%', maxHeight: 345 }}>
-                      <Skeleton variant="rectangular" width={'100%'} height={345} style={{ marginTop: "40px" }} />
-                    </Card>
-                  </Grid>
-                )
-              })
-            }
-          </Grid>
-
+        <Box sx={{ mt: 2 }}>
+          <Skeleton variant="rounded" height={110} sx={{ mb: 3, borderRadius: 4 }} />
+          <CardGrid cols={3}>
+            {[0, 1, 2].map((val) => (
+              <Skeleton key={val} variant="rounded" height={320} sx={{ borderRadius: 4 }} />
+            ))}
+          </CardGrid>
         </Box>
 
       ) : (
         <>
 
-          <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-            <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Project</Typography>
-            {(userRole() === 'Admin') && <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen}>
+          <PageHeader
+            title="Projects"
+            subtitle={`${allProject?.length || 0} project${allProject?.length === 1 ? '' : 's'} you can access`}
+            icon={<AccountTreeIcon />}
+            actions={(userRole() === 'Admin') && <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen}>
               Add Project
             </Button>}
-          </Box>
-          <Grid container spacing={1} >
-            {
-              allProject?.length > 0 ?
-                allProject.map((p) => {
-                  // console.log(p);
-                  return (
-                    <Grid item xs={12} sm={6} md={3}>
-
-                      <SingleProject project={p} deleteHandler={deleteAProject} />
-
-                    </Grid>
-                  );
-                }) : null
-            }
-          </Grid>
+          />
+          <CardGrid cols={3} sx={{ mb: 3, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(3,1fr)' } }}>
+            <StatCard icon={<AccountTreeIcon />} label="Total" value={allProject?.length || 0} />
+            <StatCard icon={<PlayCircleOutlineIcon />} color="#16a34a" label="Active" value={(allProject || []).filter(p => new Date(p.projectStartTime) <= new Date() && new Date(p.projectEndTime) >= new Date()).length} />
+            <StatCard icon={<EventBusyIcon />} color="#e11d48" label="Overdue" value={(allProject || []).filter(p => new Date(p.projectEndTime) < new Date()).length} />
+          </CardGrid>
+          {allProject?.length > 0 ? (
+            <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,1fr)', xl: 'repeat(3,1fr)' } }}>
+              {allProject.map((p) => (
+                <SingleProject key={p._id} project={p} deleteHandler={deleteAProject} />
+              ))}
+            </Box>
+          ) : <EmptyState title="No projects yet" hint="Projects you are part of will show up here." />}
         </>
 
       )}
@@ -363,7 +359,7 @@ const Project = () => {
         onClose={handleModalClose}
         aria-labelledby="customized-dialog-title"
         open={openModal}
-        sx={{ ".MuiPaper-root": { width: "800px", }, }}
+        sx={{ ".MuiPaper-root": { width: "800px", maxWidth: "calc(100% - 24px)" }, }}
       >
         <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleModalClose}>
           Create Project
@@ -556,7 +552,7 @@ const Project = () => {
           </Button>
         </DialogActions>
       </BootstrapDialog>
-    </Box>
+    </PageShell>
   );
 };
 

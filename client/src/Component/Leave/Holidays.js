@@ -32,6 +32,10 @@ import { toast } from 'react-toastify';
 import Cookies from 'js-cookie';
 import userInfo from "../Hook/useUseInfo"
 import Loading from '../Hook/Loading/Loading';
+import EventIcon from '@mui/icons-material/Event';
+import UpcomingIcon from '@mui/icons-material/EventAvailable';
+import HistoryIcon from '@mui/icons-material/History';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel, EmptyState, StatusChip } from '../shared/ui';
 // table cell styling
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
     [`&.${tableCellClasses.head}`]: {
@@ -349,89 +353,108 @@ const Holidays = () => {
         getAllHoliday()
     }, [])
 
+    // ---- presentation helpers (no data/logic changes) ----
+    const isAdmin = userInformaiton.role.alias === "Admin"
+    const today = new Date(new Date().setHours(0, 0, 0, 0))
+    const shortDate = (p) => new Date(p).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+    const monthKey = (p) => new Date(p).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    const sorted = [...holidayInfo].sort((x, y) => new Date(x.startDate) - new Date(y.startDate))
+    const upcoming = sorted.filter(h => new Date(h.endDate || h.startDate) >= today)
+    const nextHoliday = upcoming[0]
+    const daysUntil = nextHoliday ? Math.max(0, Math.ceil((new Date(nextHoliday.startDate) - today) / 86400000)) : null
+    const grouped = sorted.reduce((acc, h) => {
+        const k = monthKey(h.startDate)
+        ;(acc[k] = acc[k] || []).push(h)
+        return acc
+    }, {})
+
     return (
         <>
             {loading ? <Loading /> : (
-                <Box sx={{ marginLeft: { sm: '30px', md: "280px", xs: '30px' }, marginRight: "30px", maxWidth: '2618px'}}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                        <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Holidays {new Date().getFullYear()}</Typography>
-                        {userInformaiton.role.alias === "Admin" ? (
-
-                            <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleClickOpen}>
+                <PageShell>
+                    <PageHeader
+                        title={`Holidays ${new Date().getFullYear()}`}
+                        subtitle={nextHoliday ? `Next: ${nextHoliday.holidayName} ${daysUntil === 0 ? 'starts today' : `in ${daysUntil} day${daysUntil === 1 ? '' : 's'}`}` : 'No upcoming holidays'}
+                        icon={<EventIcon />}
+                        actions={isAdmin ? (
+                            <Button variant="contained" startIcon={<AddIcon />} onClick={handleClickOpen}>
                                 Add Holiday
                             </Button>
                         ) : null}
-                    </Box>
-                    <TableContainer elevation={3} component={Paper} sx={{ marginTop: "30px", minWidth: '600px', width: "82vw", marginBottom: "100px" }}>
-                        <Table sx={{ minWidth: 650 }} aria-label="simple table">
-                            <TableHead>
-                                <TableRow>
-                                    <StyledTableCell sx={{ fontWeight: "bold" }}>No</StyledTableCell>
-                                    <StyledTableCell sx={{ fontWeight: "bold" }}>Title</StyledTableCell>
-                                    <StyledTableCell sx={{ fontWeight: "bold" }}>Start Date</StyledTableCell>
-                                    <StyledTableCell sx={{ fontWeight: "bold" }}>End Date</StyledTableCell>
-                                    <StyledTableCell sx={{ fontWeight: "bold" }}>Start Day</StyledTableCell>
-                                    {userInformaiton.role.alias === "Admin" ? <StyledTableCell sx={{ fontWeight: "bold" }}>Action</StyledTableCell> : null}
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {
-                                    holidayInfo.map((row, ind) => (
-                                        <StyledTableRow
-                                            key={row.name}
-                                        >
-                                            <StyledTableCell component="th" scope="row">
-                                                {ind + 1}
-                                            </StyledTableCell>
-                                            <StyledTableCell component="th" scope="row">
-                                                {row.holidayName}
-                                            </StyledTableCell>
-                                            <StyledTableCell component="th" scope="row">
-                                                {formattedDate(row?.startDate)}
-                                            </StyledTableCell>
-                                            <StyledTableCell component="th" scope="row">
-                                                {formattedDate(row?.endDate)}
-                                            </StyledTableCell>
-                                            <StyledTableCell component="th" scope="row">
-                                                {formattedDay(row.date)}
-                                            </StyledTableCell>
+                    />
+                    <CardGrid cols={3} sx={{ mb: 3 }}>
+                        <StatCard icon={<EventIcon />} label="Total holidays" value={holidayInfo.length} />
+                        <StatCard icon={<UpcomingIcon />} label="Upcoming" value={upcoming.length} color="#16a34a" />
+                        <StatCard icon={<HistoryIcon />} label="Past" value={holidayInfo.length - upcoming.length} color="#f59e0b" />
+                    </CardGrid>
 
-                                            {
-                                                userInformaiton.role.alias === "Admin" ?
-                                                    <StyledTableCell component="th" scope="row">
-                                                        <>
-                                                            <IconButton aria-label="settings" >
-                                                                <MoreVertIcon onClick={(e) => {
-                                                                    handleClick(e)
-                                                                    setEditId(row._id)
-                                                                }} />
-                                                            </IconButton>
-                                                            {menu}
+                    {holidayInfo.length === 0 ? <Panel><EmptyState title="No holidays added" hint={isAdmin ? 'Use “Add Holiday” to create one.' : undefined} /></Panel> : null}
 
-                                                        </>
-                                                    </StyledTableCell> :
-                                                    null
-                                            }
-                                        </StyledTableRow>
-                                    ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                    {Object.entries(grouped).map(([month, list]) => (
+                        <Box key={month} sx={{ mb: 3 }}>
+                            <Typography variant="overline" sx={{ fontWeight: 800, color: 'text.secondary', letterSpacing: 1.5 }}>{month}</Typography>
+                            <Box sx={{ mt: 1, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2,1fr)', xl: 'repeat(3,1fr)' } }}>
+                                {list.map((row) => {
+                                    const isPast = new Date(row.endDate || row.startDate) < today
+                                    const isNext = nextHoliday && nextHoliday._id === row._id
+                                    const sameDay = shortDate(row.startDate) === shortDate(row.endDate)
+                                    return (
+                                        <Paper key={row._id || row.holidayName} elevation={0} sx={{
+                                            p: 2, display: 'flex', alignItems: 'center', gap: 2, borderRadius: 3,
+                                            border: isNext ? '2px solid #4f46e5' : '1px solid #e8ebf3',
+                                            opacity: isPast ? .6 : 1,
+                                            transition: 'transform .2s, box-shadow .2s',
+                                            '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgba(30,41,59,.1)' },
+                                        }}>
+                                            <Box sx={{
+                                                flexShrink: 0, width: 62, textAlign: 'center', borderRadius: 2.5, overflow: 'hidden',
+                                                border: '1px solid #e8ebf3',
+                                            }}>
+                                                <Box sx={{ bgcolor: isPast ? '#94a3b8' : '#4f46e5', color: '#fff', fontSize: 11, fontWeight: 700, py: .3, textTransform: 'uppercase' }}>
+                                                    {new Date(row.startDate).toLocaleDateString('en-US', { month: 'short' })}
+                                                </Box>
+                                                <Typography sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.5 }}>{new Date(row.startDate).getDate()}</Typography>
+                                            </Box>
+                                            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                                                <Typography sx={{ fontWeight: 700 }} noWrap>{row.holidayName}</Typography>
+                                                <Typography variant="body2" color="text.secondary">
+                                                    {formattedDay(row.date)} · {sameDay ? formattedDate(row.startDate) : `${shortDate(row.startDate)} → ${formattedDate(row.endDate)}`}
+                                                </Typography>
+                                                <Box sx={{ mt: .5 }}>
+                                                    {isNext ? <StatusChip tone="info" label="Next up" /> : isPast ? <StatusChip label="Past" /> : <StatusChip tone="success" label="Upcoming" />}
+                                                </Box>
+                                            </Box>
+                                            {isAdmin ? (
+                                                <IconButton aria-label="settings" onClick={(e) => {
+                                                    handleClick(e)
+                                                    setEditId(row._id)
+                                                }}>
+                                                    <MoreVertIcon />
+                                                </IconButton>
+                                            ) : null}
+                                        </Paper>
+                                    )
+                                })}
+                            </Box>
+                        </Box>
+                    ))}
+                    {isAdmin ? menu : null}
 
                     {/* Modal */}
                     <BootstrapDialog
                         onClose={handleClickClose}
                         aria-labelledby="customized-dialog-title"
                         open={open}
+                        fullWidth maxWidth="xs"
                     >
                         <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleClickClose}>
                             {toggle === 'Edit' ? 'Update Holiday' : 'Add Holiday'}
                         </BootstrapDialogTitle>
                         <DialogContent >
-                            <TextField id="outlined-search" label="Holiday Name *" value={holidayInput.holidayName} type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 0px 0px" }} onChange={(e) => { setHolidayInput({ ...holidayInput, holidayName: e.target.value }) }} />
+                            <TextField id="outlined-search" label="Holiday Name *" value={holidayInput.holidayName} type="search" fullWidth sx={{ mt: 1 }} onChange={(e) => { setHolidayInput({ ...holidayInput, holidayName: e.target.value }) }} />
                             <LocalizationProvider dateAdapter={AdapterDayjs} >
                                 <DemoContainer components={['DatePicker']} >
-                                    <DatePicker label="From *" value={selectedDate?.startDate} sx={{ width: 365, maxHeight: 345, }} onChange={(e) => {
+                                    <DatePicker label="From *" value={selectedDate?.startDate} sx={{ width: '100%' }} onChange={(e) => {
                                         if (e?.['$d']) {
                                             setHolidayInput({ ...holidayInput, holidayDate: e.$d })
                                             setSelectedDate({ ...selectedDate, startDate: e })
@@ -441,7 +464,7 @@ const Holidays = () => {
                             </LocalizationProvider>
                             <LocalizationProvider dateAdapter={AdapterDayjs} >
                                 <DemoContainer components={['DatePicker']} >
-                                    <DatePicker label="To *" value={selectedDate?.endDate} sx={{ width: 365, maxHeight: 345, }} onChange={(e) => {
+                                    <DatePicker label="To *" value={selectedDate?.endDate} sx={{ width: '100%' }} onChange={(e) => {
                                         if (e?.['$d']) {
                                             setHolidayInput({ ...holidayInput, holidayEndDate: e.$d })
                                             setSelectedDate({ ...selectedDate, endDate: e })
@@ -464,7 +487,7 @@ const Holidays = () => {
                                 </DialogActions>
                         }
                     </BootstrapDialog>
-                </Box>
+                </PageShell>
 
             )}
         </>

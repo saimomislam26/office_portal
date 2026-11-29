@@ -1,59 +1,63 @@
 import React from 'react'
-import { Avatar, Box, Button, Card, CardActionArea, CardActions, CardContent, CardMedia, Grid, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material'
-import { deepOrange, deepPurple } from '@mui/material/colors';
-import FolderOffIcon from '@mui/icons-material/FolderOff';
+import { Avatar, Box, Card, CardActionArea, Chip, Stack, Typography } from '@mui/material'
+import OndemandVideoIcon from '@mui/icons-material/OndemandVideo';
+import ArticleIcon from '@mui/icons-material/Article';
 import { useNavigate } from 'react-router-dom';
-const Gallery = ({allBlog}) => {
-    const isSmallScreen = useMediaQuery('(max-width:600px)');
+import { CardGrid, EmptyState } from '../shared/ui';
+import './style.css';
+
+const THUMBS = [
+    'linear-gradient(135deg,#4f46e5,#7c3aed)',
+    'linear-gradient(135deg,#0ea5e9,#06b6d4)',
+    'linear-gradient(135deg,#f59e0b,#ef4444)',
+    'linear-gradient(135deg,#10b981,#06b6d4)',
+    'linear-gradient(135deg,#ec4899,#8b5cf6)',
+];
+
+const Gallery = ({ allBlog }) => {
     const navigate = useNavigate();
-    function truncateWithEllipsis(text, maxLength) {
-        if (text.length <= maxLength) {
-          return text;
-        } else {
-          return text.substring(0, maxLength - 3) + "...";
-        }
-      }
+    const list = allBlog || [];
+
+    if (!list.length) {
+        return <EmptyState title="No knowledge found" hint="Try a different type, filter or search term." />;
+    }
+
     return (
-        <>
-        
-        <Grid container spacing={2} justifyContent={isSmallScreen && 'center'} >
-            {
-                 allBlog.map(v => (                    
-                    <Grid item >
-                    <Card sx={{ maxWidth: 250 }}>
-                        <CardActionArea onClick={()=> navigate(`/knowledge_shareing/${v._id}`)} >
-                            <CardMedia
-                                sx={{width: 250, height: 200}}
-                                image="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjCi_rZ7pjwa47iKJbsoFMWLkvtBKWwFWgybzAZXpd3F7bJvciYxvpFu-1ULBgXgmdopI&usqp=CAU"
-                                title="green iguana"
-                            />
-                            <CardContent >
-                                <Typography title={v.title} gutterBottom variant="h5" component="div">
-                                    {truncateWithEllipsis(v.title, 20)}
+        <CardGrid cols={4}>
+            {list.map((v, i) => {
+                const isVideo = v.knowledgeType === 'video';
+                const authors = Array.isArray(v.author) ? v.author.map(a => a.name).filter(Boolean) : [];
+                return (
+                    <Card key={v._id} elevation={0} className="ks-card" sx={{ border: '1px solid #e8ebf3', borderRadius: 4, overflow: 'hidden' }}>
+                        <CardActionArea onClick={() => navigate(`/knowledge_shareing/${v._id}`)} sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
+                            <Box sx={{ position: 'relative', height: 150, background: THUMBS[i % THUMBS.length], display: 'grid', placeItems: 'center', color: '#fff' }}>
+                                {isVideo
+                                    ? <OndemandVideoIcon className="ks-thumb-icon" sx={{ fontSize: 56, opacity: .95 }} />
+                                    : <ArticleIcon className="ks-thumb-icon" sx={{ fontSize: 56, opacity: .95 }} />}
+                                <Chip size="small" label={isVideo ? 'Video' : 'Blog'} sx={{ position: 'absolute', top: 12, left: 12, bgcolor: 'rgba(255,255,255,.92)', fontWeight: 700 }} />
+                                {v.knowledgeCategory && (
+                                    <Chip size="small" label={v.knowledgeCategory} sx={{ position: 'absolute', top: 12, right: 12, bgcolor: 'rgba(0,0,0,.35)', color: '#fff', textTransform: 'capitalize' }} />
+                                )}
+                            </Box>
+                            <Box sx={{ p: 2, flex: 1, width: '100%' }}>
+                                <Typography title={v.title} variant="subtitle1" className="ks-clamp-2" sx={{ fontWeight: 700, lineHeight: 1.35, minHeight: '2.7em' }}>
+                                    {v.title}
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {/* Lizards are a widespread group of squamate reptiles, with over 6,000
-                                    species, ranging across all continents except Antarctica */}
-                                </Typography>
-                            </CardContent>
-                            <CardContent>
-                                <Stack direction="row" spacing={2}>
-                                    {/* <Tooltip title="Shuvo">
-                                        <Avatar>S</Avatar>
-                                    </Tooltip> */}
+                                <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+                                    <Avatar sx={{ width: 26, height: 26, fontSize: 13, bgcolor: 'primary.main' }}>
+                                        {(authors[0] || '?').charAt(0).toUpperCase()}
+                                    </Avatar>
+                                    <Typography variant="caption" color="text.secondary" noWrap>
+                                        {authors.length ? authors.join(', ') : 'Unknown author'}
+                                        {v.createdAt ? ` · ${new Date(v.createdAt).toLocaleDateString()}` : ''}
+                                    </Typography>
                                 </Stack>
-
-                            </CardContent>
+                            </Box>
                         </CardActionArea>
-
                     </Card>
-                    </Grid>
-                )) 
-            }
-        </Grid>
-            {/* <Button > See More</Button> */}
-
-            </>
+                );
+            })}
+        </CardGrid>
     )
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Box, Typography } from '@mui/material';
 import ProjectChart from './ProjectChart';
 
 function DetailsTable() {
@@ -32,11 +32,11 @@ function DetailsTable() {
 
             return (
                 <Box sx={{ marginTop: "30px",marginBottom:"10px"}}>
-                    <h2>Sub Project Details</h2>
+                    <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>Sub Project Details</Typography>
                     <TableContainer component={Paper}  sx={{ maxHeight: '450px', overflowY: 'scroll' }}>
                         <Table>
                             <TableHead>
-                                <TableRow style={{ backgroundColor: '#e3e3e3' }}>
+                                <TableRow style={{ backgroundColor: '#e0e7ff' }}>
                                     <TableCell style={{ fontWeight: 'bold' }}>SubProject Code</TableCell>
                                     <TableCell style={{ fontWeight: 'bold' }}>Total Contribution {renderTotalSubProjectContributionTime()}</TableCell>
                                     <TableCell style={{ fontWeight: 'bold' }}>Month-Date</TableCell>

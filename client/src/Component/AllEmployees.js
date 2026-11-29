@@ -33,7 +33,13 @@ import Cookies from 'js-cookie';
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import userRole from './Hook/userHook';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tooltip } from '@mui/material';
+import { Tooltip, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
+import GroupsIcon from '@mui/icons-material/Groups';
+import SearchIcon from '@mui/icons-material/Search';
+import ViewModuleIcon from '@mui/icons-material/ViewModule';
+import ViewListIcon from '@mui/icons-material/ViewList';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel, EmptyState, StatusChip, useIsMobile } from './shared/ui';
 import { profileImg } from './functions/commonFunc';
 
 
@@ -340,30 +346,49 @@ const AllEmployees = () => {
     todaysPunchInUsers()
   }, [])
 
+  const statusOf = (id) => punchedInToday?.[id]?.checkInTime ? (punchedInToday?.[id]?.checkOutTime ? 'away' : 'online') : 'absent'
+  const statusMeta = {
+    online: { label: 'Online', tone: 'success', color: '#16a34a' },
+    away: { label: 'Away', tone: 'default', color: '#94a3b8' },
+    absent: { label: 'Not Present', tone: 'warning', color: '#f59e0b' },
+  }
+  const onlineCount = allUser.filter(u => statusOf(u?._id?.toString()) === 'online').length
+  const awayCount = allUser.filter(u => statusOf(u?._id?.toString()) === 'away').length
+  const absentCount = allUser.length - onlineCount - awayCount
+  const isMobile = useIsMobile()
+  const [viewMode, setViewMode] = useState('cards')
+  const showTable = viewMode === 'table' && !isMobile
+
+  const openMenu = (e, id) => { handleClick(e); setMenuItemUserId(id) }
+
   return (
 
     <>
-      <Box sx={{ marginLeft: { sm: '30px', md: "280px", xs: '30px' }, marginRight: "30px" , maxWidth: '2618px'}}>
+      <PageShell>
+        <PageHeader
+          icon={<PeopleAltIcon />}
+          title="Employee Directory"
+          subtitle={`${allUser.length} people in your organisation`}
+          actions={userRole() === 'Admin' && <Button variant="contained" startIcon={<AddIcon />} onClick={handleModalOpen}>Add Employee</Button>}
+        />
 
-        <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-          <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Employee</Typography>
-          {userRole() === 'Admin' && <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen}>
-            Add Employee
-          </Button>}
-        </Box>
+        <CardGrid cols={4} sx={{ mb: 3 }}>
+          <StatCard icon={<GroupsIcon />} label="Total employees" value={allUser.length} />
+          <StatCard icon={<FiberManualRecordIcon />} label="Online now" value={onlineCount} color="#16a34a" />
+          <StatCard icon={<FiberManualRecordIcon />} label="Checked out" value={awayCount} color="#64748b" />
+          <StatCard icon={<FiberManualRecordIcon />} label="Not present" value={absentCount} color="#f59e0b" />
+        </CardGrid>
 
-        <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: "40px", maxWidth: "2618px" }}>
-          <Grid container spacing={3}>
+        <Panel sx={{ mb: 3 }}>
+          <Grid container spacing={2} alignItems="center">
             <Grid item xs={12} sm={6} md={3}>
-              <TextField id="outlined-search" label="Employee ID" type="search" sx={{ width: '100%' }} name='userId' value={filterInfo.userId} onChange={(e) => { setFilteredInputValue(e) }} />
+              <TextField id="outlined-search" label="Employee ID" type="search" size="small" sx={{ width: '100%' }} name='userId' value={filterInfo.userId} onChange={(e) => { setFilteredInputValue(e) }} />
             </Grid>
-
             <Grid item xs={12} sm={6} md={3}>
-              <TextField id="outlined-search" label="Employee Name" type="search" sx={{ width: '100%' }} name='empName' value={filterInfo.empName} onChange={(e) => { setFilteredInputValue(e) }} />
+              <TextField id="outlined-search" label="Employee Name" type="search" size="small" sx={{ width: '100%' }} name='empName' value={filterInfo.empName} onChange={(e) => { setFilteredInputValue(e) }} />
             </Grid>
-
             <Grid item xs={12} sm={6} md={3}>
-              <FormControl sx={{ width: '100%' }}>
+              <FormControl size="small" sx={{ width: '100%' }}>
                 <InputLabel id="demo-simple-select-label">Designation *</InputLabel>
                 <Select
                   labelId="demo-simple-select-label"
@@ -371,135 +396,148 @@ const AllEmployees = () => {
                   name='desgId'
                   value={filterInfo.desgId}
                   label="Select leave type"
-                  onChange={(e) => {
-                    setFilteredInputValue(e)
-                  }}
+                  onChange={(e) => { setFilteredInputValue(e) }}
                 >
                   <MenuItem value="All">All</MenuItem>
                   {
                     designation && designation.map((des) => {
                       return (
-                        <MenuItem value={des._id}>{des.name}</MenuItem>
+                        <MenuItem key={des._id} value={des._id}>{des.name}</MenuItem>
                       )
                     })
                   }
-
                 </Select>
               </FormControl>
             </Grid>
-
-            <Grid item xs={12} sm={6} md={3}>
-              <Button variant="contained" sx={{ width: '100%', height: "55px" }} onClick={filterUser}>Search</Button>
+            <Grid item xs={12} sm={6} md={3} sx={{ display: 'flex', gap: 1 }}>
+              <Button variant="contained" startIcon={<SearchIcon />} sx={{ flex: 1 }} onClick={filterUser}>Search</Button>
+              {!isMobile && (
+                <ToggleButtonGroup size="small" exclusive value={viewMode} onChange={(e, v) => v && setViewMode(v)}>
+                  <ToggleButton value="cards" aria-label="card view"><ViewModuleIcon fontSize="small" /></ToggleButton>
+                  <ToggleButton value="table" aria-label="table view"><ViewListIcon fontSize="small" /></ToggleButton>
+                </ToggleButtonGroup>
+              )}
             </Grid>
           </Grid>
-        </Box>
+        </Panel>
 
+        {/* Single actions menu shared by all cards/rows */}
+        <Menu
+          id="menu-appbar"
+          anchorEl={anchorEl}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          keepMounted
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          open={Boolean(anchorEl)}
+          onClose={handleClose}
+        >
+          <MenuItem onClick={() => {
+            handleClose()
+            navigate(`/profile/${menuItemUserId}`)
+          }}>
+            <Typography textAlign="center" >View profile</Typography>
+          </MenuItem>
+          {userRole() === 'Admin' && <MenuItem onClick={() => {
+            handleClose()
+            deleteUser(menuItemUserId)
+          }}>
+            <Typography textAlign="center" sx={{ color: 'error.main' }}>Delete profile</Typography>
+          </MenuItem>}
+        </Menu>
 
         {/* All Employee List */}
         {
-          loading ? <>
-
-            <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: "40px", maxWidth: "2618px" }}>
-              <Grid container spacing={3}>
-                {
-                  [0, 1, 2, 4].map((val, ind) => {
-                    return (
-                      <Grid item xs={12} sm={6} md={3}>
-                        <Card elevation='4' sx={{ width: '100%', maxHeight: 345 }}>
-                          <Skeleton variant="rectangular" width={'100%'} height={345} style={{ marginTop: "40px" }} />
-                        </Card>
-                      </Grid>
-                    )
-                  })
-                }
-
-              </Grid>
-
+          loading ? (
+            <Grid container spacing={3}>
+              {[0, 1, 2, 3].map((val) => (
+                <Grid item xs={12} sm={6} lg={3} key={val}>
+                  <Skeleton variant="rounded" width={'100%'} height={260} />
+                </Grid>
+              ))}
+            </Grid>
+          ) : allUser.length === 0 ? (
+            <Panel><EmptyState title="No employees found" hint="Try changing the search filters." /></Panel>
+          ) : showTable ? (
+            <Panel noPad>
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Employee</TableCell>
+                      <TableCell>ID</TableCell>
+                      <TableCell>Designation</TableCell>
+                      <TableCell>Department</TableCell>
+                      <TableCell>Role</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell align="right">Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {allUser.map((val) => {
+                      const id = val?._id.toString()
+                      const st = statusMeta[statusOf(id)]
+                      return (
+                        <TableRow key={id} hover>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              <Avatar imgProps={{ crossOrigin: "false" }} alt='Employee' src={profileImg(val?.imagePath)} />
+                              <Link to={`/profile/${id}`} style={{ fontWeight: 600, color: 'inherit', textDecoration: 'none' }}>{val.firstName} {val.lastName}</Link>
+                            </Box>
+                          </TableCell>
+                          <TableCell>{val?.empId}</TableCell>
+                          <TableCell>{val?.designation?.name}</TableCell>
+                          <TableCell>{val?.department?.name}</TableCell>
+                          <TableCell>{val?.role?.alias || val?.role?.name}</TableCell>
+                          <TableCell><StatusChip label={st.label} tone={st.tone} /></TableCell>
+                          <TableCell align="right">
+                            <IconButton aria-label="settings" onClick={(e) => openMenu(e, val._id)}><MoreVertIcon /></IconButton>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Panel>
+          ) : (
+            <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,1fr)', lg: 'repeat(3,1fr)', xl: 'repeat(4,1fr)' } }}>
+              {
+                allUser.map((val) => {
+                  const id = val?._id.toString();
+                  const st = statusMeta[statusOf(id)]
+                  return (
+                    <Card key={id} elevation={0} sx={{ border: '1px solid #e8ebf3', position: 'relative', overflow: 'hidden', '&:hover': { transform: 'translateY(-4px)' } }}>
+                      <Box sx={{ height: 70, background: 'linear-gradient(120deg,#4f46e5,#7c3aed 60%,#06b6d4 130%)' }} />
+                      <Tooltip title={st.label}>
+                        <FiberManualRecordIcon titleAccess={st.label === 'Not Present' ? 'Not Present' : st.label.toLowerCase()} sx={{ position: 'absolute', top: 10, left: 10, fontSize: 18, color: st.color, filter: 'drop-shadow(0 0 3px #fff)' }} />
+                      </Tooltip>
+                      <IconButton aria-label="settings" sx={{ position: 'absolute', top: 4, right: 4, color: '#fff' }} onClick={(e) => openMenu(e, val._id)}>
+                        <MoreVertIcon />
+                      </IconButton>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', px: 2, pb: 2.5, mt: '-44px', textAlign: 'center' }}>
+                        <Avatar imgProps={{ crossOrigin: "false" }} alt='Employee' src={profileImg(val?.imagePath)} sx={{ width: 88, height: 88, border: '4px solid #fff', boxShadow: '0 6px 16px rgba(30,41,59,.18)' }} />
+                        <Typography sx={{ fontSize: '17px', fontWeight: 700, mt: 1 }} noWrap>{val.firstName} {val.lastName}</Typography>
+                        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: '100%' }}>{val?.designation?.name}</Typography>
+                        <Box sx={{ display: 'flex', gap: .75, flexWrap: 'wrap', justifyContent: 'center', mt: 1.5 }}>
+                          {val?.department?.name && <Chip size="small" label={val.department.name} />}
+                          {(val?.role?.alias || val?.role?.name) && <Chip size="small" color="primary" variant="outlined" label={val?.role?.alias || val?.role?.name} />}
+                          <StatusChip label={st.label} tone={st.tone} />
+                        </Box>
+                        <Button size="small" variant="outlined" sx={{ mt: 2 }} onClick={() => navigate(`/profile/${id}`)}>View profile</Button>
+                      </Box>
+                    </Card>
+                  )
+                })
+              }
             </Box>
-          </>
+        )}
 
-            :
-            <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: "40px", maxWidth: "2618px" }}>
-              {/* {console.log("punch",JSON.parse(JSON.stringify(punchedInToday)))} */}
-              <Grid container spacing={3}>
-                {
-                  allUser.map((val, ind) => {
-                    let id = val?._id.toString();
-                    // console.log("val", id);
-
-                    // console.log(`hello: ${JSON.parse(JSON.stringify(punchedInToday))[id]}`);
-                    return (
-                      <Grid item xs={12} sm={6} md={3}>
-                        <Card elevation='4' sx={{ width: '100%', maxHeight: 345 }} >
-                          <CardHeader
-                            avatar={
-                              // <Tooltip title= `${(punchedInToday?.[id]?.checkInTime ? "available": "away")}` >
-                              <FiberManualRecordIcon titleAccess={`${(punchedInToday?.[id]?.checkInTime ? punchedInToday?.[id]?.checkOutTime ? "away" : "online" : "Not Present")}`} sx={{ color: `${punchedInToday?.[id]?.checkInTime ? punchedInToday?.[id]?.checkOutTime ? "#B2BEB5" : "green" : "black"}` }} />
-
-                              // </Tooltip>
-                            }
-                            action={
-                              <IconButton aria-label="settings" onClick={(e) => {
-                                handleClick(e)
-                                setMenuItemUserId(val._id)
-                              }}>
-                                <MoreVertIcon />
-                              </IconButton>
-                            }
-                          />
-                          <Menu
-                            sx={{ mt: '45px' }}
-                            id="menu-appbar"
-                            anchorEl={anchorEl}
-                            anchorOrigin={{
-                              vertical: 'top',
-                              horizontal: 'right',
-                            }}
-                            keepMounted
-                            transformOrigin={{
-                              vertical: 'top',
-                              horizontal: 'right',
-                            }}
-                            open={Boolean(anchorEl)}
-                            onClose={handleClose}
-                          >
-                            <MenuItem onClick={() => {
-                              handleClose()
-                              navigate(`/profile/${menuItemUserId}`)
-                            }}>
-                              <Typography textAlign="center" >View profile</Typography>
-                            </MenuItem>
-                            {userRole() === 'Admin' && <MenuItem onClick={() => {
-                              handleClose()
-                              deleteUser(menuItemUserId)
-                            }}>
-                              <Typography textAlign="center" >Delete profile</Typography>
-                            </MenuItem>}
-                          </Menu>
-
-                          <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: 'center', marginBottom: "15px" }}>
-                            <CardContent>
-                              <Avatar imgProps={{ crossOrigin: "false" }} alt='Employee' src={profileImg(val?.imagePath)} sx={{ width: 120, height: 120 }} />
-                            </CardContent>
-                            <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>{val.firstName} {val.lastName}</Typography>
-                            <Typography sx={{ fontSize: '13px' }}>{val?.designation?.name}</Typography>
-                          </Box>
-                        </Card>
-                      </Grid>
-                    )
-                  })
-                }
-
-              </Grid>
-
-            </Box>
-        }
-
-        {/* Modal */}
+                {/* Modal */}
         <BootstrapDialog
           onClose={handleModalClose}
           aria-labelledby="customized-dialog-title"
           open={openModal}
+          fullWidth maxWidth="xs"
 
         >
           <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleModalClose} >
@@ -510,17 +548,17 @@ const AllEmployees = () => {
             overflowY: "auto"
           }}>
             {/* First Name */}
-            <TextField id="outlined-search" label="First Name " name='firstName' value={user.firstName} type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} required />
+            <TextField id="outlined-search" label="First Name " name='firstName' value={user.firstName} type="search" sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} required />
             {/* Last name */}
-            <TextField id="outlined-search" label="Last Name *" name='lastName' value={user.lastName} type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
+            <TextField id="outlined-search" label="Last Name *" name='lastName' value={user.lastName} type="search" sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
             {/* Email */}
-            <TextField id="outlined-search" label="Email *" name='email' value={user.email} type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
+            <TextField id="outlined-search" label="Email *" name='email' value={user.email} type="search" sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
             {/* Password */}
-            <TextField id="outlined-search" label="Password *" name='password' value={user.password} type="text" sx={{ minWidth: 365, maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
+            <TextField id="outlined-search" label="Password *" name='password' value={user.password} type="text" sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "0px 20px 10px 0px" }} onChange={(e) => { setUserInfo(e) }} />
             {/* Designation */}
             <Box sx={{ minWidth: 120 }}>
 
-              <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+              <FormControl sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "10px 0px 0px 0px" }}>
                 <InputLabel id="demo-simple-select-label">Designation *</InputLabel>
                 <Select
                   labelId="demo-simple-select-label"
@@ -546,7 +584,7 @@ const AllEmployees = () => {
             {/* Current Role */}
             <Box sx={{ minWidth: 120 }}>
 
-              <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+              <FormControl sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "10px 0px 0px 0px" }}>
                 <InputLabel id="demo-simple-select-label">Current Role *</InputLabel>
                 <Select
                   labelId="demo-simple-select-label"
@@ -572,7 +610,7 @@ const AllEmployees = () => {
             </Box>
             {/* Department */}
             <Box sx={{ minWidth: 120 }}>
-              <FormControl sx={{ minWidth: 365, maxHeight: 345, margin: "10px 0px 0px 0px" }}>
+              <FormControl sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "10px 0px 0px 0px" }}>
                 <InputLabel id="demo-simple-select-label">Department *</InputLabel>
                 <Select
                   labelId="demo-simple-select-label"
@@ -596,13 +634,13 @@ const AllEmployees = () => {
               </FormControl>
             </Box>
             {/* Employee ID */}
-            <TextField id="outlined-search" label="Employee Id *" name='empId' value={user.empId} type="text" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 0px 0px" }} onChange={(e) => {
+            <TextField id="outlined-search" label="Employee Id *" name='empId' value={user.empId} type="text" sx={{ minWidth: 0, width: "100%", maxHeight: 345, margin: "10px 20px 0px 0px" }} onChange={(e) => {
               setUserInfo(e)
             }} />
 
             <LocalizationProvider dateAdapter={AdapterDayjs} >
               <DemoContainer components={['DatePicker']} >
-                <DatePicker label="From *" value={selectedDate} sx={{ width: 365, maxHeight: 345, }} onChange={(e, x) => {
+                <DatePicker label="From *" value={selectedDate} sx={{ width: "100%", maxHeight: 345, }} onChange={(e, x) => {
                   // setUserInfo(e)
                   setUser({ ...user, joiningDate: e?.['$d'] ? e['$d'] : "" })
                   setSelectedDate(e)
@@ -621,7 +659,7 @@ const AllEmployees = () => {
           </DialogActions>
         </BootstrapDialog>
 
-      </Box>
+      </PageShell>
     </>
   )
 }

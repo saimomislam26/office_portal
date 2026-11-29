@@ -26,7 +26,13 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 
 
 import Cookies from 'js-cookie';
-import { Grid, TextField } from '@mui/material';
+import { Avatar, Chip, Stack, TextField, InputAdornment, Tooltip } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { PageShell, PageHeader, StatCard, CardGrid, Panel, EmptyState, useIsMobile } from '../shared/ui';
 import dayjs from 'dayjs';
 
 
@@ -62,6 +68,7 @@ const Attendancesheet = () => {
     const [loading, setLoading] = useState(false)
     const [empName, setEmpName] = useState("")
     const [allData, setAllData] = useState([])
+    const isMobile = useIsMobile()
 
     // Finding total number of days in this current Month
     function daysInMonth(month, year) {
@@ -223,146 +230,160 @@ const Attendancesheet = () => {
         getAttendanceSheet()
     }, [])
 
+    // ---- presentation helpers (view only) ----
+    const statusColor = (aStatus) => {
+        switch (aStatus) {
+            case 'HD': return 'orange'
+            case 'WOH': return 'blue'
+            case 'WFH': return '#ff1105b8'
+            default: return 'black'
+        }
+    }
+    const checkInOf = (val) => val?.modifiedCheckIn !== 'Unspecified' ? val?.modifiedCheckIn : val?.checkIn
+    const rows = Array.isArray(attendanceData) ? attendanceData : []
+    const presentDays = rows.reduce((a, r) => a + (r?.attendance || []).filter(d => d.present).length, 0)
+    const absentDays = rows.reduce((a, r) => a + (r?.attendance || []).filter(d => !d.present).length, 0)
+    const lateCount = rows.reduce((a, r) => a + (r?.attendance || []).filter(d => d.present && d.checkIn && isCheckLateTime(checkInOf(d))).length, 0)
+    const initials = (n = '') => n.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+    const monthLabel = new Date(year, month - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' })
+
+    // One day's cell content: icon + status tags + late marker (same logic as before)
+    const DayMark = ({ val }) => val.present === true ? (
+        <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+            <CheckIcon sx={{ color: '#16a34a', fontSize: 20 }} />
+            {val?.aId && val.aId.map((aStatus, i) => (
+                <span key={i} style={{ color: statusColor(aStatus), fontSize: 10, fontWeight: 700 }}>{aStatus}</span>
+            ))}
+            {val?.checkIn && isCheckLateTime(checkInOf(val)) ? <InfoIcon sx={{ fontSize: 16, color: '#f59e0b' }} titleAccess={formatAMPM(new Date(checkInOf(val)))} /> : ""}
+        </Box>
+    ) : <CloseIcon sx={{ color: '#e11d48', fontSize: 20, opacity: .6 }} />
+
     return (
         <>
             {
                 loading ? <> <Loading /> </> :
-                    <Box sx={{ marginLeft: { sm: '60px', md: "280px", xs: "30px" }, marginRight: "30px", maxWidth: '2618px' }}>
-                        <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                            <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Attendance</Typography>
-                        </Box>
+                    <PageShell>
+                        <PageHeader
+                            icon={<EventAvailableIcon />}
+                            title="Attendance"
+                            subtitle={`Monthly attendance sheet · ${monthLabel}`}
+                            actions={<Button variant="contained" startIcon={<FileDownloadIcon />} onClick={handleDownload}>Download</Button>}
+                        />
 
-                        <Box sx={{ display: "flex", justifyContent: "space-between", marginTop: "25px" }}>
-                            <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>Filter By Date</Typography>
-                        </Box>
+                        <CardGrid sx={{ mb: 3 }}>
+                            <StatCard icon={<PeopleAltIcon />} label="Employees" value={rows.length} color="#4f46e5" />
+                            <StatCard icon={<EventAvailableIcon />} label="Present days" value={presentDays} color="#16a34a" />
+                            <StatCard icon={<EventBusyIcon />} label="Absent days" value={absentDays} color="#e11d48" />
+                            <StatCard icon={<AccessTimeIcon />} label="Late check-ins" value={lateCount} color="#f59e0b" />
+                        </CardGrid>
 
-                        <Box sx={{ display: "flex", flexWrap: "wrap", marginTop: "20px", flexDirection: "column" }}>
-                            <Box sx={{ display: "flex", flexFlow: { xs: "column", lg: "row" }, justifyContent: "start", alignItems: "start" }}>
+                        <Panel title="Filters">
+                            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr auto' }, alignItems: 'center' }}>
                                 <LocalizationProvider dateAdapter={AdapterDayjs}>
-                                    <DemoContainer components={['DatePicker', 'DatePicker', 'DatePicker']}>
-                                        <DatePicker sx={{ maxWidth: 365, width: 365 }} label={'Select Date'}
-                                            value={dayjs(searchingDate)}
-                                            slotProps={{ textField: { error: false } }}
-                                            placeHolder='MM YYYY'
-                                            views={['year', 'month']} onChange={(e) => {
+                                    <DatePicker sx={{ width: '100%' }} label={'Select Month'}
+                                        value={dayjs(searchingDate)}
+                                        slotProps={{ textField: { error: false, fullWidth: true } }}
+                                        placeHolder='MM YYYY'
+                                        views={['year', 'month']} onChange={(e) => {
 
-                                                if (e?.['$d']) {
+                                            if (e?.['$d']) {
 
-                                                    if (e.$y === year && e.$M + 1 === month) {
-                                                        setSearchinDate('')
-                                                    } else {
-                                                        setSearchinDate(e.$d)
-                                                        setMonth(e.$M + 1)
-                                                        setYear(e.$y)
-                                                    }
+                                                if (e.$y === year && e.$M + 1 === month) {
+                                                    setSearchinDate('')
+                                                } else {
+                                                    setSearchinDate(e.$d)
+                                                    setMonth(e.$M + 1)
+                                                    setYear(e.$y)
                                                 }
-                                            }} />
-                                    </DemoContainer>
+                                            }
+                                        }} />
                                 </LocalizationProvider>
-                                {/* <Typography></Typography> */}
-
-                                <Button variant="contained" sx={{ minWidth: 365, height: 55, margin: { md: "0", lg: "10px 20px 40px 20px" }, marginTop: { xs: "10px", md: "10px" } }} onClick={getAttendanceSheet}>Search</Button>
-
-                            </Box>
-
-
-                            {/* Employee Filter */}
-                            <Box sx={{ display: "flex", justifyContent: "space-between", marginTop: "0px" }}>
-                                <Typography sx={{ fontSize: '16px', fontWeight: 'bold' }}>Filter By Name</Typography>
-                            </Box>
-                            <Box sx={{ display: "flex", flexFlow: { xs: "column", lg: "row" }, justifyContent: "start", alignItems: "start" }}>
-
-                                <TextField id="outlined-search" label="Employee Name" value={empName} type="search" sx={{ maxWidth: 365, width: 365, height: 55, margin: { md: "0", lg: "10px 20px 0px 0px" } }}
+                                <TextField id="outlined-search" label="Employee Name" value={empName} type="search" fullWidth
+                                    InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
                                     onChange={(e) => {
                                         setEmpName(e.target.value)
                                         filterAttendenceData(e.target.value)
                                     }
                                     }
                                     name='empName' />
-
+                                <Button variant="contained" size="large" startIcon={<SearchIcon />} sx={{ height: 56, px: 4 }} onClick={getAttendanceSheet}>Search</Button>
                             </Box>
+                        </Panel>
 
+                        <Stack direction="row" spacing={2} sx={{ mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
+                            <Chip size="small" icon={<CheckIcon style={{ color: '#16a34a' }} />} label="Present" />
+                            <Chip size="small" icon={<CloseIcon style={{ color: '#e11d48' }} />} label="Absent" />
+                            <Chip size="small" icon={<InfoIcon style={{ color: '#f59e0b' }} />} label="Late (hover for time)" />
+                            <Chip size="small" label="HD half day · WOH · WFH · WAO" />
+                        </Stack>
 
-                            <Grid container xs={12} sm={12} md={12}>
-                                <Box sx={{ marginTop: { xs: "40px" }, display: "flex", justifyContent: "end" }}>
-                                    <Button variant="contained" startIcon={<FileDownloadIcon />} sx={{ width: 200, height: 55, }} onClick={handleDownload}>
-                                        Download Attendance
-                                    </Button>
-                                </Box>
-                                <TableContainer elevation={3} component={Paper} sx={{ marginTop: "30px", width: "82vw", height: "100vh", overflowY: "scroll" }}>
-                                    <Table sx={{ minWidth: 650, height: "auto", overflowY: "scroll" }} aria-label="simple table">
-                                        <TableHead sx={{ position: "sticky", top: 0, zIndex: 2 }}>
-                                            <TableRow>
-                                                <StyledTableCell sx={{ fontWeight: "bold" }}>Employee</StyledTableCell>
-                                                {
-                                                    daysInMonth(month, year).map(val => {
-                                                        return (
-                                                            <StyledTableCell sx={{ fontWeight: "bold" }}>{val}</StyledTableCell>
-                                                        )
-
-                                                    })
-                                                }
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody >
-                                            {
-                                                attendanceData && attendanceData.map((row, ind) => (
-                                                    <StyledTableRow
-                                                        key={row.user}
-                                                    >
-                                                        <StyledTableCell component="th" scope="row"
-                                                            sx={{ position: "sticky", left: 0, padding: "0 10px", zIndex: 1, background: "#fff" }}>
-                                                            {row.user}
-                                                        </StyledTableCell>
-                                                        {
-                                                            row?.attendance.map((val) => {
-                                                                return (
-
-                                                                    <StyledTableCell  >{val.present === true ? (
-                                                                        <>
-                                                                            <CheckIcon style={{ color: 'green' }} />
-                                                                            {
-                                                                                val?.aId && val.aId.map(aStatus => {
-                                                                                    var color = {}
-                                                                                    switch (aStatus) {
-                                                                                        case 'HD':
-                                                                                            color['color'] = 'orange'
-                                                                                            break;
-                                                                                        case 'WAO':
-                                                                                            color['color'] = 'black'
-                                                                                            break;
-                                                                                        case 'WOH':
-                                                                                            color['color'] = 'blue'
-                                                                                            break;
-                                                                                        case 'WFH':
-                                                                                            color['color'] = '#ff1105b8'
-                                                                                            break;
-                                                                                        default:
-                                                                                            color['color'] = 'black'
-                                                                                    }
-                                                                                    return (
-                                                                                        <p style={color}>{aStatus}</p>
-                                                                                    )
-                                                                                })
-
-
-                                                                            }
-                                                                            {val?.checkIn && isCheckLateTime(val?.modifiedCheckIn !== 'Unspecified' ? val?.modifiedCheckIn : val?.checkIn) ? <InfoIcon titleAccess={formatAMPM(new Date(val?.modifiedCheckIn !== 'Unspecified' ? val?.modifiedCheckIn : val?.checkIn))} /> : ""}
-                                                                        </>
-                                                                    )
-                                                                        : <CloseIcon style={{ color: 'red' }} />}</StyledTableCell>
-                                                                )
-                                                            })
-                                                        }
-                                                    </StyledTableRow>
+                        {rows.length === 0 ? <Panel><EmptyState title="No attendance records" hint="Try another month or clear the name filter." /></Panel> :
+                        isMobile ? (
+                            <Stack spacing={2}>
+                                {rows.map((row) => {
+                                    const present = (row?.attendance || []).filter(d => d.present).length
+                                    return (
+                                        <Panel key={row.user} sx={{ mb: 0 }}>
+                                            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
+                                                <Avatar sx={{ bgcolor: 'primary.main' }}>{initials(row.user)}</Avatar>
+                                                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                                    <Typography sx={{ fontWeight: 700 }} noWrap>{row.user}</Typography>
+                                                    <Typography variant="caption" color="text.secondary">{present} present · {(row?.attendance || []).length - present} absent</Typography>
+                                                </Box>
+                                            </Stack>
+                                            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: .75 }}>
+                                                {row?.attendance.map((val, i) => (
+                                                    <Box key={i} sx={{ textAlign: 'center', py: .5, borderRadius: 1.5, bgcolor: val.present ? '#f0fdf4' : '#fff1f2', minHeight: 44 }}>
+                                                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: 10 }}>{val.day}</Typography>
+                                                        <DayMark val={val} />
+                                                    </Box>
                                                 ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            </Grid>
+                                            </Box>
+                                        </Panel>
+                                    )
+                                })}
+                            </Stack>
+                        ) : (
+                            <TableContainer elevation={0} component={Paper} sx={{ maxHeight: '75vh', border: '1px solid #e8ebf3' }}>
+                                <Table stickyHeader size="small" sx={{ minWidth: 900 }} aria-label="attendance table">
+                                    <TableHead>
+                                        <TableRow>
+                                            <StyledTableCell sx={{ fontWeight: "bold", position: 'sticky', left: 0, zIndex: 3, background: '#eef0fb', minWidth: 200 }}>Employee</StyledTableCell>
+                                            {
+                                                daysInMonth(month, year).map(val => {
+                                                    return (
+                                                        <StyledTableCell key={val} align="center" sx={{ fontWeight: "bold", background: '#eef0fb', px: 1 }}>{val}</StyledTableCell>
+                                                    )
 
-                        </Box>
-                    </Box>
+                                                })
+                                            }
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody >
+                                        {
+                                            rows.map((row, ind) => (
+                                                <StyledTableRow hover key={row.user}>
+                                                    <StyledTableCell component="th" scope="row"
+                                                        sx={{ position: "sticky", left: 0, zIndex: 1, background: "#fff", borderRight: '1px solid #eef0f6' }}>
+                                                        <Stack direction="row" spacing={1.25} alignItems="center">
+                                                            <Avatar sx={{ width: 30, height: 30, fontSize: 13, bgcolor: 'primary.main' }}>{initials(row.user)}</Avatar>
+                                                            <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{row.user}</Typography>
+                                                        </Stack>
+                                                    </StyledTableCell>
+                                                    {
+                                                        row?.attendance.map((val, i) => (
+                                                            <StyledTableCell key={i} align="center" sx={{ px: .5, bgcolor: val.present ? 'rgba(22,163,74,.05)' : 'rgba(225,29,72,.04)' }}>
+                                                                <DayMark val={val} />
+                                                            </StyledTableCell>
+                                                        ))
+                                                    }
+                                                </StyledTableRow>
+                                            ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        )}
+                    </PageShell>
             }
         </>
 

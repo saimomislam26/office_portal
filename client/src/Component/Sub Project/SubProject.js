@@ -27,6 +27,10 @@ import dayjs from "dayjs";
 import { useNavigate, useParams } from "react-router-dom";
 import { createASubProjectApi, deleteSubProjectApi, getAllSubProject } from "../../api/subProjectApi";
 import SingleSubProject from "./SingleSubProject";
+import { PageShell, PageHeader, StatCard, CardGrid, EmptyState } from "../shared/ui";
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
 
 
 
@@ -330,48 +334,40 @@ const SubProject = () => {
     }, []);
 
     return (
-        <Box sx={{ marginLeft: { sm: '30px', md: "280px", xs: '30px' }, marginRight: "30px" }}>
+        <PageShell>
             {loading ? (
-                <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: "40px", maxWidth: "2618px" }}>
-                    <Grid container spacing={3}>
-                        {
-                            [0, 1, 2, 4].map((val, ind) => {
-                                return (
-                                    <Grid item xs={12} sm={6} md={3}>
-                                        <Card elevation='4' sx={{ width: '100%', maxHeight: 345 }}>
-                                            <Skeleton variant="rectangular" width={'100%'} height={345} style={{ marginTop: "40px" }} />
-                                        </Card>
-                                    </Grid>
-                                )
-                            })
-                        }
-
-                    </Grid>
-
+                <Box sx={{ mt: 2 }}>
+                    <Skeleton variant="rounded" height={110} sx={{ mb: 3, borderRadius: 4 }} />
+                    <CardGrid cols={3}>
+                        {[0, 1, 2].map((val) => (
+                            <Skeleton key={val} variant="rounded" height={320} sx={{ borderRadius: 4 }} />
+                        ))}
+                    </CardGrid>
                 </Box>
 
             ) : (
                 <>
 
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                        <Typography sx={{ fontSize: '24px', fontWeight: 'bold' }}>Sub Project</Typography>
-                        {(userRole() === 'Admin') && <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen}>
+                    <PageHeader
+                        title="Sub Projects"
+                        subtitle={`${allProject?.length || 0} sub project${allProject?.length === 1 ? '' : 's'}`}
+                        icon={<AccountTreeIcon />}
+                        actions={(userRole() === 'Admin') && <Button variant="contained" startIcon={<AddIcon />} sx={{ borderRadius: "50px" }} onClick={handleModalOpen}>
                             Add Sub Project
                         </Button>}
-                    </Box>
-                    <Grid container spacing={3}>
-                        {allProject?.length > 0 ?
-                            allProject.map((p) => {
-                                // console.log(p);
-                                return (
-                                    <Grid item xs={12} sm={6} md={3} >
-
-                                        <SingleSubProject project={p} deleteHandler={deleteAProject} />
-
-                                    </Grid>
-                                );
-                            }) : null}
-                    </Grid>
+                    />
+                    <CardGrid cols={3} sx={{ mb: 3, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(3,1fr)' } }}>
+                        <StatCard icon={<AccountTreeIcon />} label="Total" value={allProject?.length || 0} />
+                        <StatCard icon={<PlayCircleOutlineIcon />} color="#16a34a" label="Active" value={(allProject || []).filter(p => new Date(p.projectStartTime) <= new Date() && new Date(p.projectEndTime) >= new Date()).length} />
+                        <StatCard icon={<EventBusyIcon />} color="#e11d48" label="Overdue" value={(allProject || []).filter(p => new Date(p.projectEndTime) < new Date()).length} />
+                    </CardGrid>
+                    {allProject?.length > 0 ? (
+                        <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,1fr)', xl: 'repeat(3,1fr)' } }}>
+                            {allProject.map((p) => (
+                                <SingleSubProject key={p._id} project={p} deleteHandler={deleteAProject} />
+                            ))}
+                        </Box>
+                    ) : <EmptyState title="No sub projects yet" />}
                 </>
 
             )}
@@ -384,7 +380,7 @@ const SubProject = () => {
                 aria-labelledby="customized-dialog-title"
                 open={openModal}
 
-                sx={{ ".MuiPaper-root": { width: "800px", }, }}
+                sx={{ ".MuiPaper-root": { width: "800px", maxWidth: "calc(100% - 24px)" }, }}
 
             >
                 <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleModalClose}>
@@ -590,7 +586,7 @@ const SubProject = () => {
                     </Button>
                 </DialogActions>
             </BootstrapDialog>
-        </Box>
+        </PageShell>
     );
 };
 
