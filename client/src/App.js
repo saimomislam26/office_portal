@@ -1,6 +1,7 @@
 // Importing React Components
 import React, { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, useNavigate } from "react-router-dom"
+import { setUnauthorizedNavigator } from "./auth/session";
 import './'
 
 // Importing bootstrap
@@ -41,6 +42,9 @@ const KnowledgeShareing = lazy(()=> import("./Component/KnowledgeShareing/Main")
 
 
 const App = () => {
+  // lets the shared 401 handler redirect via the router (no full reload)
+  const navigate = useNavigate();
+  React.useEffect(() => { setUnauthorizedNavigator(navigate); }, [navigate]);
   return (
     <div className="App">
       <Topnavbar />

@@ -12,7 +12,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { toast } from 'react-toastify';
 import {useDispatch,useSelector} from 'react-redux'
 import { addUser } from '../store/slices/UserSlice';
-import { FormControl, IconButton, InputAdornment, InputLabel, OutlinedInput } from '@mui/material';
+import { CircularProgress, FormControl, IconButton, InputAdornment, InputLabel, OutlinedInput } from '@mui/material';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
@@ -51,32 +51,41 @@ const Signin = () => {
       event.preventDefault();
     };
     const navigate = useNavigate()
+    const [loading, setLoading] = React.useState(false);
     const handleSubmit = async (event) => {
         event.preventDefault()
+        if (loading) return
+        setLoading(true)
         const userData = new FormData(event.currentTarget);
-        // console.log(userData);
-        const res = await fetch(`${process.env.REACT_APP_URL}/users/signin`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                email: userData.get('email'), password: userData.get('password')
-            }),
-            credentials: 'include',
-            withCredentials: true
-        })
-        const data = await res.json()
-        
-        if (res.status !== 200) {
-            toast.success('Invalid credentials', { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
-        }
-        else {
-            dispatch(addUser(data))
-            localStorage.setItem('_token',data._token)
-            localStorage.setItem('_info',data._info)
-            toast.success('Log in successfully', { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
-            navigate('/')
+        try {
+            const res = await fetch(`${process.env.REACT_APP_URL}/users/signin`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email: userData.get('email'), password: userData.get('password')
+                }),
+                credentials: 'include',
+                withCredentials: true
+            })
+            const data = await res.json()
+
+            if (res.status !== 200) {
+                setLoading(false)
+                toast.success('Invalid credentials', { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
+            }
+            else {
+                dispatch(addUser(data))
+                localStorage.setItem('_token',data._token)
+                localStorage.setItem('_info',data._info)
+                toast.success('Log in successfully', { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
+                navigate('/')
+            }
+        } catch (err) {
+            // network/server failure: re-enable the button so the user can retry
+            setLoading(false)
+            toast.error('Unable to reach the server. Please try again.', { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
         }
     };
     return (
@@ -127,9 +136,11 @@ const Signin = () => {
                                     }
                                 />
                             </FormControl>
-                            <Button type="submit" fullWidth variant="contained" size="large"
-                                sx={{ mt: { xs: 2, sm: 3 }, mb: { xs: 0, sm: 1 }, py: { xs: 1, sm: 1.3 }, background: 'linear-gradient(90deg,#4f46e5,#7c3aed)' }}>
+                            <Button type="submit" fullWidth variant="contained" size="large" disabled={loading}
+                                sx={{ mt: { xs: 2, sm: 3 }, mb: { xs: 0, sm: 1 }, py: { xs: 1, sm: 1.3 }, background: 'linear-gradient(90deg,#4f46e5,#7c3aed)',
+                                    '&.Mui-disabled': { background: 'linear-gradient(90deg,#4f46e5,#7c3aed)', opacity: 0.6, color: '#fff' } }}>
                                 Sign In
+                                {loading && <CircularProgress size={18} thickness={5} sx={{ ml: 1.25, color: '#fff' }} />}
                             </Button>
                         </Box>
                     </Box>
