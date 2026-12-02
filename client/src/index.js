@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import reportWebVitals from './reportWebVitals';
+import './api/httpInterceptors'; // global 401 handling for every fetch/axios call
 import { BrowserRouter } from "react-router-dom";
 import App from './App'
 import './design.css';

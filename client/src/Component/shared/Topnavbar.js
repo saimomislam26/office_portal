@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAsyncError, useNavigate, useLocation } from 'react-router-dom'
-import Cookies from 'js-cookie'
+import { clearSession, SESSION_EVENT } from '../../auth/session'
 import jwtDecode from 'jwt-decode';
 // Importing from MUI
 import { styled, useTheme } from '@mui/material/styles';
@@ -167,7 +167,17 @@ const Topnavbar = (props) => {
   const handleMouseDownPassword = (event) => {
     event.preventDefault();
   };
+  // Re-render whenever the session is cleared/changed (e.g. a 401 logout), not only on route changes,
+  // so the post-login sidebar can never linger after the session is gone.
+  const [, setSessionVersion] = useState(0);
+  useEffect(() => {
+    const onSessionChanged = () => setSessionVersion(v => v + 1);
+    window.addEventListener(SESSION_EVENT, onSessionChanged);
+    return () => window.removeEventListener(SESSION_EVENT, onSessionChanged);
+  }, []);
   const token = localStorage.getItem('_info');
+  // the sign-in page never shows the post-login menu, even if a stale session is still stored
+  const isLoggedIn = Boolean(token) && !pathname.startsWith('/signin');
   const jwtToken = localStorage.getItem('_token')
   // console.log(token);
 
@@ -291,7 +301,7 @@ const Topnavbar = (props) => {
       <Divider />
       <List>
         {
-          !localStorage.getItem('_info') ?
+          !isLoggedIn ?
             <>
               <ListItem disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
@@ -595,7 +605,7 @@ const Topnavbar = (props) => {
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
           {
-            localStorage.getItem('_info') ?
+            isLoggedIn ?
               <Box sx={{ flexGrow: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px' }}>
                 <Typography variant="p" component="div" sx={{ marginRight: "15px", fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>{decode?.firstName}</Typography>
                 <Tooltip title="Open settings">
@@ -632,12 +642,7 @@ const Topnavbar = (props) => {
                   </MenuItem>
                   <MenuItem onClick={() => {
                     handleCloseUserMenu()
-                    Cookies.remove('_info')
-                    Cookies.remove('_sid')
-                    Cookies.remove('_token')
-                    // localStorage.removeItem('userData')
-                    localStorage.removeItem('_info')
-                    localStorage.removeItem('_token')
+                    clearSession()
                     navigate('/signin')
                   }}>
                     <Typography textAlign="center">Log Out</Typography>
