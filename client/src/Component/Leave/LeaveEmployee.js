@@ -766,7 +766,7 @@ const LeaveEmployee = () => {
                                                         </DemoContainer>
                                                     </LocalizationProvider>
                                                 </Box>
-                                                <Box sx={{ maxWidth: 365, marginTop: '15px' }} component="form" noValidate autoComplete="off">
+                                                <Box sx={{ maxWidth: "100%", marginTop: '15px' }} component="form" noValidate autoComplete="off">
                                                     <Controller
                                                         name="time"
                                                         control={control}

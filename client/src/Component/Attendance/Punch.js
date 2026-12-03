@@ -1436,7 +1436,7 @@ const Punch = ({ project }) => {
                                     Name
                                 </Typography>
                                 {/* <TextField id="outlined-search" label="Holiday Name *" type="search" sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 40px 0px" }} /> */}
-                                <FormGroup sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 40px 0px" }} onClick={(e) => { handlePosition(e) }}>
+                                <FormGroup sx={{ minWidth: 0, margin: "10px 0 20px 0" }} onClick={(e) => { handlePosition(e) }}>
                                     <FormControlLabel control={<Checkbox />} value='WFH' checked={checkBoxDisableHome} label="Work From Home" />
                                     <FormControlLabel control={<Checkbox />} value='WAO' checked={checkBoxDisableOffice} label="Work At Office" />
                                     <FormControlLabel control={<Checkbox />} value='WOH' label="Work On Holiday" />
@@ -1582,7 +1582,7 @@ const Punch = ({ project }) => {
 
                                 </>
                                     : null}
-                                <FormGroup sx={{ minWidth: 365, maxHeight: 345, margin: "10px 20px 40px 0px" }} onClick={(e) => { handlePosition(e) }}>
+                                <FormGroup sx={{ minWidth: 0, margin: "10px 0 20px 0" }} onClick={(e) => { handlePosition(e) }}>
                                     <FormControlLabel control={<Checkbox />} value='WFH' checked={checkBoxDisableHome} label="Work From Home" />
                                     <FormControlLabel control={<Checkbox />} value='WAO' checked={checkBoxDisableOffice} label="Work At Office" />
                                     <FormControlLabel control={<Checkbox />} value='WOH' checked={checkBoxWOH} onChange={(e) => setCheckBoxWOH(e.target.checked)} label="Work On Holiday" />

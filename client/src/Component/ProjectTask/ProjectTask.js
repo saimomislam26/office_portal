@@ -580,7 +580,7 @@ const ProjectTaskBoard = ({ membersNameId, projectDetails }) => {
                                         {/* starttime  */}
                                         <Box sx={{}} className="task-div" >
                                             <LocalizationProvider dateAdapter={AdapterDayjs}  >
-                                                <DemoContainer components={['DatePicker']} sx={{ ".MuiInputBase-input": { height: "29px", } }} >
+                                                <DemoContainer components={['DatePicker']} >
                                                     <DatePicker label="Start Time *" slotProps={{
                                                         textField: {
                                                             error: false,
@@ -604,7 +604,7 @@ const ProjectTaskBoard = ({ membersNameId, projectDetails }) => {
                                         {/* - end time */}
                                         <Box sx={{}} className="task-div" >
                                             <LocalizationProvider dateAdapter={AdapterDayjs}  >
-                                                <DemoContainer components={['DatePicker']} sx={{ ".MuiInputBase-input": { height: "29px", } }} >
+                                                <DemoContainer components={['DatePicker']} >
                                                     <DatePicker label="End Time *" slotProps={{
                                                         textField: {
                                                             error: false,
@@ -631,7 +631,7 @@ const ProjectTaskBoard = ({ membersNameId, projectDetails }) => {
                                                 <InputLabel id="demo-simple-select-label">Sort</InputLabel>
                                                 <Select
 
-                                                    sx={{ width: "150px" }}
+                                                    sx={{ minWidth: 150 }}
                                                     label="Sort"
                                                     labelId="demo-simple-select-label"
                                                     onChange={(e) => {
@@ -976,7 +976,7 @@ const ProjectTaskBoard = ({ membersNameId, projectDetails }) => {
                 < >
                     {/* <Button onClick={toggleDrawer(true)}>Add</Button> */}
                     <Drawer
-                        PaperProps={{ style: { position: 'absolute', backgroundColor: "white", width: "500px", opacity: "0.8", padding: "1rem" } }}
+                        PaperProps={{ style: { position: 'absolute', backgroundColor: "white", width: "min(500px, 100%)", opacity: "0.95", padding: "1rem" } }}
                         BackdropProps={{ style: { position: 'absolute' } }}
                         sx={{
 
@@ -1116,7 +1116,7 @@ const ProjectTaskBoard = ({ membersNameId, projectDetails }) => {
                     aria-labelledby="customized-dialog-title"
                     open={openModal}
 
-                    sx={{ ".MuiPaper-root": { width: "800px", }, "label input": { padding: ".5rem", } }}
+                    sx={{ ".MuiPaper-root": { width: "800px", maxWidth: "calc(100% - 24px)" } }}
 
                 >
                     <BootstrapDialogTitle id="customized-dialog-title" className="text-center" onClose={handleModalClose}>

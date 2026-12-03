@@ -9160,8 +9160,8 @@ button.close {
 }
 
 
-.task-div label,
-.task-div span {
+.task-div > label,
+.task-div > span {
     padding: .5rem;
     font-size: 1.2rem;
     font-weight: 500;
