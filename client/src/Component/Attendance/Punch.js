@@ -862,19 +862,18 @@ const Punch = ({ project }) => {
         })
 
         const data = await res.json()
-        // console.log(" Punched Data", data);
+        console.log("[punch] /attendence/today", res.status, data);
         if (res.status === 200) {
             setPunchedInfo(data.punched)
             // setAttendenceList(data.attendenceList)
             if (data.punched === '') {
                 setIsPunchedIn(false)
-            } else if (!data.punched.checkOutTime) {
-                setIsPunchedIn(true)
-                const localTime = formatAMPM(new Date(data?.punched?.checkInTime))
-                setPunchedTime(localTime)
-                // console.log("Checkin Time", data?.punched?.checkInTime);
+                setPunchedTime("")
             } else {
-                setIsPunchedIn(false)
+                // show the check-in time whenever a record exists, even after punch-out
+                const inTime = data.punched.checkInTime || data.punched.modifiedCheckInTime
+                setPunchedTime(inTime ? formatAMPM(new Date(inTime)) : "")
+                setIsPunchedIn(!data.punched.checkOutTime)
             }
         } else {
             toast.warning(data.message, { position: toast.POSITION.TOP_CENTER, autoClose: 2000, pauseOnHover: false })
@@ -1134,7 +1133,7 @@ const Punch = ({ project }) => {
                                 <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
                                     <Typography sx={{ fontWeight: 800 }}>Time Sheet<span className={classes.timeColor}> {formatDateMonth()} </span></Typography>
                                     <Chip sx={{ mt: 2, fontWeight: 600 }} color={isPunchedIn ? 'success' : 'default'} icon={isPunchedIn ? <LoginIcon /> : <TimelapseIcon />}
-                                        label={punchedTime ? `Punched In at ${punchedTime}` : 'Not punched in yet'} />
+                                        label={(() => { const t = punchedTime || (punchedInfo?.checkInTime ? formatAMPM(new Date(punchedInfo.checkInTime)) : ''); return t ? (punchedInfo?.checkOutTime ? `Punched in at ${t} · punched out` : `Punched In at ${t}`) : 'Not punched in yet' })()} />
                                     {/* Hour Circle (#time is updated imperatively by updateTime) */}
                                     <Box className={classes.circleWrapper}>
                                         <Box sx={{
