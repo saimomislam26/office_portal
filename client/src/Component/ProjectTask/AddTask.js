@@ -23,12 +23,14 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
     const customStyles = {
         // background: "rgb(58 58 58)",
         padding: "20px",
-        width: "50%",
+        width: "calc(100% - 24px)",
         top: "5rem",
         height: "fit-content",
         maxWidth: "40rem",
-        maxHeight: "38rem",
-        overflowY: "scroll",
+        maxHeight: "calc(100vh - 6rem)",
+        overflowY: "auto",
+        overflowX: "hidden",
+        boxSizing: "border-box",
     }
 
     const user = userInfo();
@@ -134,14 +136,14 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
     return (
         <Rodal customStyles={customStyles} visible={visible} onClose={onClose}>
             <div className={styles.container} style={{ margin: "1rem 0", }}>
-                <TextField sx={{ width: "100%", m: "1", ".MuiOutlinedInput-root ": { width: "100%" } }} type="text" label="Task Name" placeholder="Task" className={styles.input} value={task.taskName} onChange={(e) => setTask({
+                <TextField sx={{ width: "100%", m: "1", ".MuiOutlinedInput-root ": { width: "100%" } }} type="text" label="Task Name" placeholder="Task" value={task.taskName} onChange={(e) => setTask({
                     ...task,
                     taskName: e.target.value
                 })} />
 
                 {/* types selection */}
-                <Box style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div style={{ width: "50%" }}>
+                <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: "stretch", gap: 1.5, mt: 1.5 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                         {/* <span className={styles.label}>Type</span> */}
                         <FormControl fullWidth>
                             <InputLabel id="demo-simple-select-label">Select Type*</InputLabel>
@@ -167,7 +169,7 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
                         </FormControl>
                     </div>
 
-                    <div style={{ width: "50%" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
 
                         {/* <span className={styles.label}>Type</span> */}
                         <FormControl fullWidth>
@@ -203,12 +205,11 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
 
                 {/* start - end time */}
                 <Box sx={{
-                    minWidth: 120, m: ".5rem 0", display: { xs: "inline-block", sm: "flex" }, justifyContent: "space-between", flexDirection: {
-                        sm: "column", md: "row"
-                    }
+                    minWidth: 0, m: ".5rem 0", display: "flex", gap: 1.5, flexDirection: { xs: "column", sm: "row" },
+                    "& > div": { flex: 1, minWidth: 0 }
                 }}>
                     <LocalizationProvider dateAdapter={AdapterDayjs}  >
-                        <DemoContainer components={['DatePicker']} sx={{ ".MuiInputBase-input": { height: "39px", p: ".5rem", } }} >
+                        <DemoContainer components={['DatePicker']} >
                             <DatePicker label="Start Time *" slotProps={{
                                 textField: {
                                     error: false,
@@ -229,7 +230,7 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
                         </DemoContainer>
                     </LocalizationProvider>
                     <LocalizationProvider dateAdapter={AdapterDayjs} >
-                        <DemoContainer components={['DatePicker']} sx={{ ".MuiInputBase-input": { height: "39px", p: ".5rem" } }} >
+                        <DemoContainer components={['DatePicker']} >
                             <DatePicker label="End Time *" slotProps={{
                                 textField: {
                                     error: false
@@ -254,9 +255,9 @@ const AddTaskModal = ({ visible, onClose, status, projectCode, membersNameId, ta
                 </Box>
 
                 {/* approx hour  & assigned members*/}
-                <Box sx={{ display: { xs: "block", md: "flex" }, alignItems: "end", justifyContent: "space-between", margin: { gap: { sm: "10px" } } }}>
+                <Box sx={{ display: { xs: "block", md: "flex" }, alignItems: "flex-start", justifyContent: "space-between", gap: "12px", mt: 1 }}>
                     <Box sx={{ width: { xs: "100%", md: "45%" } }}>
-                        <TextField label="Total hour" type="text" placeholder="Total hour" className={styles.input} value={task.totalHour} onChange={(e) => {
+                        <TextField fullWidth label="Total hour" type="text" placeholder="Total hour" value={task.totalHour} onChange={(e) => {
 
                             let val = e.target.value.replace(/[^0-9]/g, '');
                             setTask({

@@ -1850,7 +1850,7 @@ const Profile = () => {
                         setFile(e.target.files[0])
                     }} accept="application/pdf"
                         encType="multipart/form-data"
-                        type="file" sx={{ minWidth: 365, maxHeight: 345, margin: "0px 20px 10px 0px" }}
+                        type="file" className="form-control"
 
                         required />
 

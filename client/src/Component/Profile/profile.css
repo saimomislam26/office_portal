@@ -58,3 +58,13 @@
 .pf .profile-img-wrap::before, .pf .profile-img-wrap::after { display: none !important; }
 .pf .profile-view .profile-basic { border: 0 !important; }
 @media (max-width: 600px) { .pf .personal-info li .title { flex-basis: 42%; } }
+
+/* native inputs inside profile cards / dialogs: consistent with MUI fields */
+.pf input[type="text"], .pf input[type="date"], .pf input[type="number"], .pf input[type="email"] {
+  width: 100%; max-width: 100%; min-width: 0; padding: 6px 10px; font: inherit;
+  border: 1px solid #cfd5e6; border-radius: 8px; background: #fff; color: var(--ink, #1e293b);
+}
+.pf input[type="text"]:focus, .pf input[type="date"]:focus, .pf input[type="number"]:focus {
+  border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.18) !important;
+}
+.pf .MuiDialogContent-root input[type="file"] { width: 100%; }

@@ -188,7 +188,7 @@ const Teamlead = () => {
                     {
                         temLeads.map((val, ind) => {
                             return (
-                                <Card key={ind} elevation='4' sx={{ minWidth: 365, maxHeight: 345, margin: "40px 20px 40px 0px" }}>
+                                <Card key={ind} elevation='4' sx={{ width: { xs: "100%", sm: 365 }, maxWidth: "100%", margin: { xs: "20px 0", sm: "40px 20px 40px 0px" } }}>
                                     <CardHeader
                                         action={
                                             <IconButton aria-label="settings" onClick={handleClick}>
@@ -231,7 +231,7 @@ const Teamlead = () => {
                     Assign Member
                 </BootstrapDialogTitle>
                 <Box>
-                    <FormControl sx={{ m: 1, width: 300 }}>
+                    <FormControl sx={{ m: 1, width: "calc(100% - 16px)", maxWidth: 300 }}>
                         <InputLabel id="demo-multiple-checkbox-label">Select Member</InputLabel>
                         <Select
                             labelId="demo-multiple-checkbox-label"

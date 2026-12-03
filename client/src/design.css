@@ -63,3 +63,58 @@ img, video, canvas, svg { max-width: 100%; }
 /* sign-in screen: no page scrolling */
 body.no-scroll, body.no-scroll .App { overflow: hidden !important; }
 body.no-scroll .App { min-height: 0; height: 100vh; padding-bottom: 0; }
+
+/* ---------- form controls / dialogs / pickers ---------- */
+/* Dialog body: MUI removes top padding under the title, which clips the floating label of the first field */
+.MuiDialogContent-root { padding-top: 12px !important; overflow-x: hidden; }
+.MuiDialogTitle-root + .MuiDialogContent-root { padding-top: 12px !important; }
+.MuiDialogActions-root { flex-wrap: wrap; gap: 8px; padding: 12px 24px 20px; }
+
+/* fields never exceed their container (fixed 300/365px widths and right margins broke dialogs) */
+.MuiDialogContent-root .MuiFormGroup-root { min-width: 0 !important; margin-right: 0 !important; }
+.MuiDialogContent-root .MuiFormControl-root,
+.MuiDialogContent-root .MuiTextField-root,
+.MuiDialogContent-root .MuiInputBase-root { min-width: 0 !important; max-width: 100% !important; }
+.MuiDialogContent-root .MuiFormControl-root { margin-right: 0 !important; }
+.MuiDialogContent-root > .MuiFormControl-root,
+.MuiDialogContent-root > .MuiTextField-root { margin-bottom: 8px; }
+.MuiDialogContent-root > .MuiBox-root { max-width: 100%; }
+
+/* x-date-pickers DemoContainer forces a 290px min-width and extra top padding */
+.MuiStack-root > .MuiTextField-root { min-width: 0 !important; max-width: 100%; }
+.MuiStack-root > .MuiFormControl-root { min-width: 0; }
+.MuiPickersTextField-root, .MuiDateField-root { min-width: 0 !important; }
+
+/* inputs: single focus ring (MUI border) instead of MUI border + global outline */
+.MuiInputBase-input:focus-visible, .MuiSelect-select:focus-visible { outline: none; }
+.MuiInputBase-input { text-overflow: ellipsis; }
+.MuiInputBase-multiline .MuiInputBase-input { text-overflow: clip; }
+
+/* selects: long values truncate instead of stretching the field; menus stay on screen */
+.MuiSelect-select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.MuiSelect-select.MuiSelect-multiple { white-space: normal; }
+.MuiMenu-paper, .MuiAutocomplete-paper { max-width: calc(100vw - 16px); }
+.MuiMenu-paper { max-height: min(420px, 60vh) !important; }
+.MuiMenuItem-root { white-space: normal; }
+.MuiAutocomplete-popper { z-index: 1500; }
+
+/* calendar popups above dialogs / rodal, and fit small screens */
+.MuiPickersPopper-root, .MuiPopper-root { z-index: 1600; }
+.MuiPickersPopper-paper { max-width: calc(100vw - 16px); overflow: auto; }
+.MuiDateCalendar-root { max-width: 100%; }
+
+/* chips inside multi-selects wrap */
+.MuiSelect-select .MuiChip-root { max-width: 100%; }
+
+/* bootstrap reboot vs MUI outlined fields */
+.MuiOutlinedInput-notchedOutline legend { float: unset; width: auto; padding: 0; }
+.MuiInputLabel-root { max-width: calc(100% - 32px); }
+
+/* native inputs/textareas used outside MUI */
+textarea { max-width: 100%; }
+
+@media (max-width: 600px) {
+  .MuiDialogContent-root { padding-left: 16px !important; padding-right: 16px !important; }
+  .MuiDialogActions-root { justify-content: center; padding: 8px 16px 16px; }
+  .MuiDialogContent-root .MuiBox-root[class] { max-width: 100%; }
+}
